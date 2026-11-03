@@ -1,3 +1,32 @@
 <resources>
-    <string name="app_name">PPPBD App</string>
+    <string name="app_name">Griya Kinasih</string>
+    <string name="brand_griya">GRIYA</string>
+    <string name="brand_kinasih">KINASIH</string>
+    <string name="logo_content_description">Logo Griya Kinasih</string>
+    <string name="login_title">Login ke Griya Kinasih</string>
+    <string name="login_subtitle">Masuk untuk melanjutkan ke layanan Griya Kinasih.</string>
+    <string name="login_with_google">Masuk dengan Google</string>
+
+    <!-- Profile Screen -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_default_name">Hanivia</string>
+    <string name="profile_default_email">hanivia@example.com</string>
+    <string name="profile_google_badge">Akun Google</string>
+    <string name="profile_menu_info">Informasi Profil</string>
+    <string name="profile_menu_waiting_list">Waiting List Saya</string>
+    <string name="profile_menu_settings">Pengaturan</string>
+    <string name="profile_btn_edit">Edit Profile</string>
+    <string name="profile_btn_logout">Logout</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_properti">Properti</string>
+    <string name="nav_sewaan">Sewaan</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Logout Dialog -->
+    <string name="logout_dialog_title">Keluar Akun?</string>
+    <string name="logout_dialog_message">Apakah Anda yakin ingin keluar dari akun?</string>
+    <string name="logout_dialog_cancel">Batal</string>
+    <string name="logout_dialog_confirm">Logout</string>
 </resources>
