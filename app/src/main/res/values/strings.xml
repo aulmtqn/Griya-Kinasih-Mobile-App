@@ -29,4 +29,51 @@
     <string name="logout_dialog_message">Apakah Anda yakin ingin keluar dari akun?</string>
     <string name="logout_dialog_cancel">Batal</string>
     <string name="logout_dialog_confirm">Logout</string>
+
+    <!-- Home Screen -->
+    <string name="home_welcome_subtitle">Selamat datang di Griya Kinasih</string>
+    <string name="home_hero_title">Temukan Hunian yang Sesuai Untuk Anda</string>
+    <string name="home_featured_title">Properti Pilihan</string>
+    <string name="home_see_all">Lihat Semua</string>
+    <string name="home_closing_title">Temukan Tempat Tinggal yang Tepat untuk Anda</string>
+    <string name="home_closing_subtitle">Kos dan ruko pilihan untuk kebutuhan tinggal dan usaha Anda di Brebes, Jawa Tengah.</string>
+
+    <!-- Properti Screen -->
+    <string name="properti_title">Properti</string>
+    <string name="properti_subtitle">Temukan properti yang sesuai dengan kebutuhan Anda.</string>
+    <string name="filter_semua">Semua</string>
+    <string name="filter_kos">Kos</string>
+    <string name="filter_ruko">Ruko</string>
+
+    <!-- Property Cards & Details -->
+    <string name="prop_kos_a_name">Kos Tipe A</string>
+    <string name="prop_kos_b_name">Kos Tipe B</string>
+    <string name="prop_ruko_a_name">Ruko A</string>
+    <string name="prop_ruko_b_name">Ruko B</string>
+    <string name="prop_location">Brebes, Jawa Tengah</string>
+    <string name="prop_kos_a_price">Rp1.200.000</string>
+    <string name="prop_kos_b_price">Rp1.500.000</string>
+    <string name="prop_ruko_a_price">Rp35.000.000</string>
+    <string name="prop_ruko_b_price">Rp40.000.000</string>
+    <string name="prop_period_month">/ bulan</string>
+    <string name="prop_period_year">/ tahun</string>
+    <string name="prop_see_detail">Lihat Detail</string>
+    <string name="prop_status_available">Tersedia</string>
+    <string name="prop_status_unavailable">Belum Tersedia</string>
+
+    <!-- Property Detail Screen -->
+    <string name="detail_title_default">Detail Properti</string>
+    <string name="detail_facilities_title">Fasilitas</string>
+    <string name="facility_wifi">Wi-Fi</string>
+    <string name="facility_bathroom">Kamar mandi</string>
+    <string name="facility_ac">AC</string>
+    <string name="detail_description_title">Deskripsi</string>
+    <string name="detail_desc_kos">Kos nyaman dengan lingkungan tenang, akses mudah, dan fasilitas yang mendukung kebutuhan sehari-hari.</string>
+    <string name="detail_desc_ruko_a">Ruko A menawarkan lingkungan tenang, akses mudah, dan fasilitas yang mendukung kebutuhan sehari-hari.</string>
+    <string name="detail_desc_ruko_b">Ruko B menawarkan lingkungan tenang, akses mudah, dan fasilitas yang mendukung kebutuhan sehari-hari.</string>
+    <string name="detail_avail_desc">Properti dapat dibooking untuk periode sewa berikutnya.</string>
+    <string name="detail_unavail_desc">Properti saat ini belum tersedia untuk dibooking.</string>
+    <string name="detail_rent_label">Harga sewa</string>
+    <string name="detail_btn_booking">Booking Sekarang</string>
+    <string name="detail_btn_waiting_list">Masuk Waiting List</string>
 </resources>

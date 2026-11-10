@@ -1,0 +1,895 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/propertiRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_profile_screen"
+    tools:context=".PropertiesActivity">
+
+    <!-- Header (Matches Figma PROPERTI 1:204) -->
+    <LinearLayout
+        android:id="@+id/headerProperti"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="14dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvPropertiHeaderTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:lineHeight="34sp"
+            android:text="@string/properti_title"
+            android:textColor="@color/brand_900"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvPropertiHeaderSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:includeFontPadding="false"
+            android:lineHeight="20sp"
+            android:text="@string/properti_subtitle"
+            android:textColor="@color/body_text"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Main Scrollable Content -->
+    <ScrollView
+        android:id="@+id/scrollPropertiContent"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigationContainer"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/headerProperti">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="28dp">
+
+            <!-- Filter Properti Row (1:216) -->
+            <LinearLayout
+                android:id="@+id/filterContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="12dp"
+                android:paddingBottom="2dp">
+
+                <TextView
+                    android:id="@+id/btnFilterSemua"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_filter_chip_semua_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/filter_semua"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnFilterKos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_filter_chip_inactive"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/filter_kos"
+                    android:textColor="@color/closing_body_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnFilterRuko"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_filter_chip_inactive"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/filter_ruko"
+                    android:textColor="@color/closing_body_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Cards Container -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical">
+
+                <!-- Row 1: Kos Tipe A & Kos Tipe B -->
+                <LinearLayout
+                    android:id="@+id/rowKosCards"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:weightSum="2">
+
+                    <!-- Card 1: Kos Tipe A -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardPropKosA"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:outlineAmbientShadowColor="@color/card_shadow_ambient"
+                        android:outlineSpotShadowColor="@color/card_shadow_spot"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="3dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="106dp"
+                                android:background="@drawable/bg_kos_media_gradient">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="top|start"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_pill_category_white"
+                                    android:gravity="center"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="7dp"
+                                    android:text="@string/filter_kos"
+                                    android:textColor="@color/brand_800"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="10dp">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="20sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_kos_a_name"
+                                    android:textColor="@color/heading_text"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:layout_marginBottom="6dp"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="16sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_location"
+                                    android:textColor="@color/body_text"
+                                    android:textSize="11sp" />
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="28dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="18dp"
+                                        android:layout_gravity="center_vertical|start"
+                                        android:background="@drawable/bg_status_available_pill"
+                                        android:gravity="center"
+                                        android:includeFontPadding="false"
+                                        android:paddingHorizontal="6dp"
+                                        android:text="@string/prop_status_available"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="9sp"
+                                        android:textStyle="bold" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="top"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_kos_a_price"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="3dp"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_period_month"
+                                        android:textColor="@color/body_text"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/btnDetailPropKosA"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_lihat_detail_kos"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_see_detail"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="15dp"
+                                        android:layout_height="15dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_chevron_right_kos" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Card 2: Kos Tipe B -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardPropKosB"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:outlineAmbientShadowColor="@color/card_shadow_ambient"
+                        android:outlineSpotShadowColor="@color/card_shadow_spot"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="3dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="106dp"
+                                android:background="@drawable/bg_kos_media_gradient">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="top|start"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_pill_category_white"
+                                    android:gravity="center"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="7dp"
+                                    android:text="@string/filter_kos"
+                                    android:textColor="@color/brand_800"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="10dp">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="20sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_kos_b_name"
+                                    android:textColor="@color/heading_text"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:layout_marginBottom="6dp"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="16sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_location"
+                                    android:textColor="@color/body_text"
+                                    android:textSize="11sp" />
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="28dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="18dp"
+                                        android:layout_gravity="center_vertical|start"
+                                        android:background="@drawable/bg_status_available_pill"
+                                        android:gravity="center"
+                                        android:includeFontPadding="false"
+                                        android:paddingHorizontal="6dp"
+                                        android:text="@string/prop_status_available"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="9sp"
+                                        android:textStyle="bold" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="top"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_kos_b_price"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="3dp"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_period_month"
+                                        android:textColor="@color/body_text"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/btnDetailPropKosB"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_lihat_detail_kos"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_see_detail"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="15dp"
+                                        android:layout_height="15dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_chevron_right_kos" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- Row 2: Ruko A & Ruko B -->
+                <LinearLayout
+                    android:id="@+id/rowRukoCards"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:weightSum="2">
+
+                    <!-- Card 3: Ruko A -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardPropRukoA"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:outlineAmbientShadowColor="@color/card_shadow_ambient"
+                        android:outlineSpotShadowColor="@color/card_shadow_spot"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="3dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="106dp"
+                                android:background="@drawable/bg_ruko_media_gradient">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="top|start"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_pill_category_white"
+                                    android:gravity="center"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="7dp"
+                                    android:text="@string/filter_ruko"
+                                    android:textColor="@color/danger_700"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="10dp">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="20sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_ruko_a_name"
+                                    android:textColor="@color/heading_text"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:layout_marginBottom="6dp"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="16sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_location"
+                                    android:textColor="@color/body_text"
+                                    android:textSize="11sp" />
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="28dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="18dp"
+                                        android:layout_gravity="center_vertical|start"
+                                        android:background="@drawable/bg_status_available_pill"
+                                        android:gravity="center"
+                                        android:includeFontPadding="false"
+                                        android:paddingHorizontal="6dp"
+                                        android:text="@string/prop_status_available"
+                                        android:textColor="@color/brand_800"
+                                        android:textSize="9sp"
+                                        android:textStyle="bold" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="top"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_ruko_a_price"
+                                        android:textColor="@color/danger_700"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="3dp"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_period_year"
+                                        android:textColor="@color/body_text"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/btnDetailPropRukoA"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_lihat_detail_ruko"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_see_detail"
+                                        android:textColor="@color/danger_700"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="15dp"
+                                        android:layout_height="15dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_chevron_right_ruko" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Card 4: Ruko B (Belum Tersedia) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardPropRukoB"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:outlineAmbientShadowColor="@color/card_shadow_ambient"
+                        android:outlineSpotShadowColor="@color/card_shadow_spot"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="3dp"
+                        app:strokeColor="@color/card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="106dp"
+                                android:background="@drawable/bg_ruko_media_gradient">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="top|start"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_pill_category_white"
+                                    android:gravity="center"
+                                    android:includeFontPadding="false"
+                                    android:paddingHorizontal="7dp"
+                                    android:text="@string/filter_ruko"
+                                    android:textColor="@color/danger_700"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="10dp">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="20sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_ruko_b_name"
+                                    android:textColor="@color/heading_text"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:layout_marginBottom="6dp"
+                                    android:ellipsize="end"
+                                    android:includeFontPadding="false"
+                                    android:lineHeight="16sp"
+                                    android:maxLines="1"
+                                    android:text="@string/prop_location"
+                                    android:textColor="@color/body_text"
+                                    android:textSize="11sp" />
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="28dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="18dp"
+                                        android:layout_gravity="center_vertical|start"
+                                        android:background="@drawable/bg_status_unavailable_pill"
+                                        android:gravity="center"
+                                        android:includeFontPadding="false"
+                                        android:paddingHorizontal="6dp"
+                                        android:text="@string/prop_status_unavailable"
+                                        android:textColor="@color/danger_700"
+                                        android:textSize="9sp"
+                                        android:textStyle="bold" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="36dp"
+                                    android:gravity="top"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_ruko_b_price"
+                                        android:textColor="@color/danger_700"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="3dp"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_period_year"
+                                        android:textColor="@color/body_text"
+                                        android:textSize="10sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/btnDetailPropRukoB"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="34dp"
+                                    android:background="@drawable/bg_btn_lihat_detail_ruko"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="9dp">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/prop_see_detail"
+                                        android:textColor="@color/danger_700"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="15dp"
+                                        android:layout_height="15dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_chevron_right_ruko" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Bottom Navigation -->
+    <LinearLayout
+        android:id="@+id/bottomNavigationContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/card_stroke" />
+
+        <LinearLayout
+            android:id="@+id/bottomNavigation"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="4dp"
+            android:weightSum="4">
+
+            <!-- Nav Home -->
+            <LinearLayout
+                android:id="@+id/navHome"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_home"
+                    app:tint="@color/nav_inactive_text" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:lineHeight="14sp"
+                    android:text="@string/nav_home"
+                    android:textColor="@color/nav_inactive_text"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Nav Properti (Active) -->
+            <LinearLayout
+                android:id="@+id/navProperti"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_nav_item_active"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_properti"
+                    app:tint="@color/brand_800" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:lineHeight="14sp"
+                    android:text="@string/nav_properti"
+                    android:textColor="@color/brand_800"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Nav Sewaan -->
+            <LinearLayout
+                android:id="@+id/navSewaan"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_sewaan"
+                    app:tint="@color/nav_inactive_text" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:lineHeight="14sp"
+                    android:text="@string/nav_sewaan"
+                    android:textColor="@color/nav_inactive_text"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Nav Profile -->
+            <LinearLayout
+                android:id="@+id/navProfile"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:layout_width="21dp"
+                    android:layout_height="21dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_profile"
+                    app:tint="@color/nav_inactive_text" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:includeFontPadding="false"
+                    android:lineHeight="14sp"
+                    android:text="@string/nav_profile"
+                    android:textColor="@color/nav_inactive_text"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

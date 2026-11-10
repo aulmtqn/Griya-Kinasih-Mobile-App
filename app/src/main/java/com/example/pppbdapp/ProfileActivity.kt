@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 
+@Suppress("DEPRECATION")
 class ProfileActivity : AppCompatActivity() {
 
     private lateinit var logoutDialogOverlay: View
@@ -84,11 +85,37 @@ class ProfileActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnConfirmLogout).setOnClickListener {
             GoogleAuthManager.clearSession(this) {
                 val intent = Intent(this, MainActivity::class.java).apply {
+                    putExtra(MainActivity.EXTRA_SKIP_SPLASH, true)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
                 startActivity(intent)
                 finish()
             }
+        }
+
+        // Bottom Navigation
+        findViewById<View>(R.id.navHome).setOnClickListener {
+            val intent = Intent(this, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            }
+            startActivity(intent)
+            overridePendingTransition(0, 0)
+        }
+
+        findViewById<View>(R.id.navProperti).setOnClickListener {
+            val intent = Intent(this, PropertiesActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            }
+            startActivity(intent)
+            overridePendingTransition(0, 0)
+        }
+
+        findViewById<View>(R.id.navSewaan).setOnClickListener {
+            Toast.makeText(this, getString(R.string.nav_sewaan), Toast.LENGTH_SHORT).show()
+        }
+
+        findViewById<View>(R.id.navProfile).setOnClickListener {
+            // Already on Profile
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

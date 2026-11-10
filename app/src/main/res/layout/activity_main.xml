@@ -8,7 +8,7 @@
     android:background="@drawable/bg_login_screen"
     tools:context=".MainActivity">
 
-    <!-- Top Brand Header (AndroidBrand) -->
+    <!-- Top Brand Header / Compact Horizontal Brand (Frames 33:48, 33:74, 33:87, 1:22) -->
     <LinearLayout
         android:id="@+id/brandContainer"
         android:layout_width="wrap_content"
@@ -61,7 +61,57 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Login Card Section -->
+    <!-- Large Centered Vertical Splash Brand (Matches Figma Frame 33:61) -->
+    <LinearLayout
+        android:id="@+id/splashLargeBrand"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:alpha="0"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/ivSplashLargeLogo"
+            android:layout_width="150dp"
+            android:layout_height="150dp"
+            android:contentDescription="@string/logo_content_description"
+            android:scaleType="fitCenter"
+            android:src="@drawable/img_logo_griya_kinasih"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.PPPBDApp.Logo" />
+
+        <TextView
+            android:id="@+id/tvSplashLargeGriya"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:lineHeight="24sp"
+            android:text="@string/brand_griya"
+            android:textColor="@color/brand_900"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashLargeKinasih"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:lineHeight="24sp"
+            android:text="@string/brand_kinasih"
+            android:textColor="@color/brand_900"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Login Card Section (Matches Figma Frame 1:22) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardLogin"
         android:layout_width="0dp"

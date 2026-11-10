@@ -25,6 +25,18 @@
     <color name="danger_50">#FFFDEFE8</color>
     <color name="danger_stroke">#FFFCDCDC</color>
     <color name="danger_700">#FFB64426</color>
+    <color name="danger_800">#FF97321B</color>
+
+    <!-- Home, Properti & Detail Properti Tokens -->
+    <color name="kos_media_end">#FFEDF7F1</color>
+    <color name="ruko_media_end">#FFFFF4EF</color>
+    <color name="pill_white_90">#E6FFFFFF</color>
+    <color name="indicator_inactive">#BFFFFFFF</color>
+    <color name="closing_body_text">#FF525252</color>
+    <color name="filter_all_active">#FF262626</color>
+    <color name="filter_inactive_stroke">#FFD4D4D4</color>
+    <color name="ruko_page_bg">#FFFFFAF8</color>
+    <color name="unavail_card_bg">#FFFFF8F8</color>
 
     <color name="card_shadow_spot">#26101828</color>
     <color name="card_shadow_ambient">#14101828</color>
