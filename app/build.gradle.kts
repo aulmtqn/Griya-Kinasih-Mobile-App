@@ -12,7 +12,12 @@ val localProps = Properties().apply {
 }
 
 val googleClientId = localProps.getProperty("GOOGLE_CLIENT_ID", "")
+val googleAndroidClientId = localProps.getProperty("GOOGLE_ANDROID_CLIENT_ID", "")
 val googleClientSecret = localProps.getProperty("GOOGLE_CLIENT_SECRET", "")
+val apiBaseUrlEmulator = localProps.getProperty("API_BASE_URL_EMULATOR", "http://10.0.2.2:8000")
+val apiBaseUrlLan = localProps.getProperty("API_BASE_URL_LAN", "http://192.168.18.23:8000")
+val midtransClientKey = localProps.getProperty("MIDTRANS_CLIENT_KEY", "")
+val openwaBotNumber = localProps.getProperty("OPENWA_BOT_NUMBER", "6285133230617")
 
 android {
     namespace = "com.example.pppbdapp"
@@ -30,7 +35,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"$googleClientId\"")
+        buildConfigField("String", "GOOGLE_ANDROID_CLIENT_ID", "\"$googleAndroidClientId\"")
         buildConfigField("String", "GOOGLE_CLIENT_SECRET", "\"$googleClientSecret\"")
+        buildConfigField("String", "API_BASE_URL_EMULATOR", "\"$apiBaseUrlEmulator\"")
+        buildConfigField("String", "API_BASE_URL_LAN", "\"$apiBaseUrlLan\"")
+        buildConfigField("String", "MIDTRANS_CLIENT_KEY", "\"$midtransClientKey\"")
+        buildConfigField("String", "OPENWA_BOT_NUMBER", "\"$openwaBotNumber\"")
     }
 
     buildFeatures {
@@ -58,6 +68,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.play.services.auth)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

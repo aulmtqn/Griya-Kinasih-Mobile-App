@@ -8,7 +8,6 @@
     android:background="@drawable/bg_profile_screen"
     tools:context=".ProfileActivity">
 
-    <!-- Header -->
     <LinearLayout
         android:id="@+id/headerProfile"
         android:layout_width="match_parent"
@@ -16,7 +15,7 @@
         android:background="@color/white"
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
-        android:paddingTop="22dp"
+        android:paddingTop="20dp"
         android:paddingBottom="14dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -26,15 +25,12 @@
             android:id="@+id/tvProfileHeaderTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:lineHeight="34sp"
             android:text="@string/profile_title"
             android:textColor="@color/brand_900"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Main Scrollable Content -->
     <ScrollView
         android:id="@+id/scrollProfileContent"
         android:layout_width="match_parent"
@@ -51,19 +47,16 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="18dp"
-            android:paddingTop="4dp"
+            android:paddingTop="12dp"
             android:paddingBottom="28dp">
 
-            <!-- User Profile Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardUserInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:outlineAmbientShadowColor="@color/card_shadow_ambient"
-                android:outlineSpotShadowColor="@color/card_shadow_spot"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
+                app:cardElevation="2dp"
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp">
 
@@ -76,17 +69,30 @@
                     android:paddingTop="22dp"
                     android:paddingBottom="18dp">
 
-                    <TextView
-                        android:id="@+id/tvUserAvatar"
+                    <FrameLayout
                         android:layout_width="84dp"
-                        android:layout_height="84dp"
-                        android:background="@drawable/bg_avatar_circle"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="H"
-                        android:textColor="@color/brand_800"
-                        android:textSize="25sp"
-                        android:textStyle="bold" />
+                        android:layout_height="84dp">
+
+                        <TextView
+                            android:id="@+id/tvUserAvatarInitial"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_avatar_circle"
+                            android:gravity="center"
+                            android:text="G"
+                            android:textColor="@color/brand_800"
+                            android:textSize="26sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/ivUserAvatarPhoto"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Foto Profil"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.PPPBDApp.Circle" />
+                    </FrameLayout>
 
                     <TextView
                         android:id="@+id/tvUserName"
@@ -94,8 +100,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:lineHeight="28sp"
                         android:text="@string/profile_default_name"
                         android:textColor="@color/heading_text"
                         android:textSize="19sp"
@@ -105,40 +109,49 @@
                         android:id="@+id/tvUserEmail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
+                        android:layout_marginTop="2dp"
                         android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:lineHeight="19sp"
                         android:text="@string/profile_default_email"
                         android:textColor="@color/body_text"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
 
                     <TextView
                         android:id="@+id/tvGoogleBadge"
                         android:layout_width="wrap_content"
-                        android:layout_height="21dp"
-                        android:layout_marginTop="8dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
                         android:background="@drawable/bg_badge_google"
                         android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:lineHeight="15sp"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="3dp"
+                        android:minHeight="28dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
                         android:text="@string/profile_google_badge"
-                        android:textColor="@color/brand_700"
-                        android:textSize="9sp"
+                        android:textColor="@color/brand_800"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Menu List Card -->
+            <TextView
+                android:id="@+id/btnProfileGuestLogin"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_btn_booking"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="Masuk dengan Google"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardProfileMenu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:outlineAmbientShadowColor="@color/card_shadow_ambient"
-                android:outlineSpotShadowColor="@color/card_shadow_spot"
                 app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
@@ -150,18 +163,16 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Row 1: Informasi Profil -->
                     <LinearLayout
                         android:id="@+id/btnMenuInfoProfil"
                         android:layout_width="match_parent"
-                        android:layout_height="58dp"
+                        android:layout_height="56dp"
                         android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="13dp"
-                        android:paddingVertical="9dp">
+                        android:paddingHorizontal="14dp">
 
                         <FrameLayout
                             android:layout_width="36dp"
@@ -181,11 +192,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="10dp"
                             android:layout_weight="1"
-                            android:includeFontPadding="false"
-                            android:lineHeight="20sp"
                             android:text="@string/profile_menu_info"
                             android:textColor="@color/heading_text"
-                            android:textSize="13sp"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -196,22 +205,21 @@
                     </LinearLayout>
 
                     <View
+                        android:id="@+id/divMenu1"
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:background="@color/divider_stroke" />
 
-                    <!-- Row 2: Waiting List Saya -->
                     <LinearLayout
                         android:id="@+id/btnMenuWaitingList"
                         android:layout_width="match_parent"
-                        android:layout_height="58dp"
+                        android:layout_height="56dp"
                         android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="13dp"
-                        android:paddingVertical="9dp">
+                        android:paddingHorizontal="14dp">
 
                         <FrameLayout
                             android:layout_width="36dp"
@@ -231,11 +239,103 @@
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="10dp"
                             android:layout_weight="1"
-                            android:includeFontPadding="false"
-                            android:lineHeight="20sp"
                             android:text="@string/profile_menu_waiting_list"
                             android:textColor="@color/heading_text"
-                            android:textSize="13sp"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/divMenu2"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/divider_stroke" />
+
+                    <LinearLayout
+                        android:id="@+id/btnMenuNotifications"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <FrameLayout
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_menu_icon_box">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_bell_notification" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/profile_menu_notifications"
+                            android:textColor="@color/heading_text"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/divMenu3"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/divider_stroke" />
+
+                    <LinearLayout
+                        android:id="@+id/btnMenuContact"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
+
+                        <FrameLayout
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_menu_icon_box">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_location_pin" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/profile_menu_contact"
+                            android:textColor="@color/heading_text"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -250,18 +350,16 @@
                         android:layout_height="1dp"
                         android:background="@color/divider_stroke" />
 
-                    <!-- Row 3: Pengaturan -->
                     <LinearLayout
                         android:id="@+id/btnMenuPengaturan"
                         android:layout_width="match_parent"
-                        android:layout_height="58dp"
+                        android:layout_height="56dp"
                         android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="13dp"
-                        android:paddingVertical="9dp">
+                        android:paddingHorizontal="14dp">
 
                         <FrameLayout
                             android:layout_width="36dp"
@@ -281,11 +379,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginHorizontal="10dp"
                             android:layout_weight="1"
-                            android:includeFontPadding="false"
-                            android:lineHeight="20sp"
                             android:text="@string/profile_menu_settings"
                             android:textColor="@color/heading_text"
-                            android:textSize="13sp"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
 
                         <ImageView
@@ -297,19 +393,16 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Action Buttons -->
             <LinearLayout
                 android:id="@+id/btnEditProfile"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="14dp"
                 android:background="@drawable/bg_btn_edit_profile"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="10dp">
+                android:orientation="horizontal">
 
                 <ImageView
                     android:layout_width="18dp"
@@ -321,25 +414,22 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:includeFontPadding="false"
-                    android:lineHeight="22sp"
                     android:text="@string/profile_btn_edit"
                     android:textColor="@color/white"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/btnLogout"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_btn_logout"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="10dp">
+                android:orientation="horizontal">
 
                 <ImageView
                     android:layout_width="18dp"
@@ -351,16 +441,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:includeFontPadding="false"
-                    android:lineHeight="20sp"
                     android:text="@string/profile_btn_logout"
                     android:textColor="@color/danger_700"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Navigation -->
     <LinearLayout
         android:id="@+id/bottomNavigationContainer"
         android:layout_width="match_parent"
@@ -388,7 +476,6 @@
             android:paddingBottom="4dp"
             android:weightSum="4">
 
-            <!-- Nav Home -->
             <LinearLayout
                 android:id="@+id/navHome"
                 android:layout_width="0dp"
@@ -404,21 +491,20 @@
                     android:layout_width="21dp"
                     android:layout_height="21dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_home" />
+                    android:src="@drawable/ic_nav_home"
+                    app:tint="@color/nav_inactive_text" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:includeFontPadding="false"
-                    android:lineHeight="14sp"
                     android:text="@string/nav_home"
                     android:textColor="@color/nav_inactive_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Nav Properti -->
             <LinearLayout
                 android:id="@+id/navProperti"
                 android:layout_width="0dp"
@@ -434,21 +520,20 @@
                     android:layout_width="21dp"
                     android:layout_height="21dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_properti" />
+                    android:src="@drawable/ic_nav_properti"
+                    app:tint="@color/nav_inactive_text" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:includeFontPadding="false"
-                    android:lineHeight="14sp"
                     android:text="@string/nav_properti"
                     android:textColor="@color/nav_inactive_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Nav Sewaan -->
             <LinearLayout
                 android:id="@+id/navSewaan"
                 android:layout_width="0dp"
@@ -464,21 +549,20 @@
                     android:layout_width="21dp"
                     android:layout_height="21dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_sewaan" />
+                    android:src="@drawable/ic_nav_sewaan"
+                    app:tint="@color/nav_inactive_text" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:includeFontPadding="false"
-                    android:lineHeight="14sp"
                     android:text="@string/nav_sewaan"
                     android:textColor="@color/nav_inactive_text"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Nav Profile (Active) -->
             <LinearLayout
                 android:id="@+id/navProfile"
                 android:layout_width="0dp"
@@ -494,14 +578,14 @@
                     android:layout_width="21dp"
                     android:layout_height="21dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_profile" />
+                    android:src="@drawable/ic_nav_profile"
+                    app:tint="@color/brand_800" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:includeFontPadding="false"
-                    android:lineHeight="14sp"
                     android:text="@string/nav_profile"
                     android:textColor="@color/brand_800"
                     android:textSize="10sp"
@@ -510,7 +594,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Logout Confirmation Modal Overlay (Matches Figma LOGOUT 1:721) -->
     <FrameLayout
         android:id="@+id/logoutDialogOverlay"
         android:layout_width="match_parent"
@@ -520,17 +603,12 @@
         android:elevation="16dp"
         android:focusable="true"
         android:padding="20dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:visibility="gone">
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:maxWidth="340dp"
             app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="16dp"
             app:cardElevation="16dp"
@@ -541,9 +619,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingHorizontal="18dp"
-                android:paddingTop="22dp"
-                android:paddingBottom="18dp">
+                android:padding="20dp">
 
                 <FrameLayout
                     android:layout_width="50dp"
@@ -561,29 +637,25 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="13dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:lineHeight="28sp"
                     android:text="@string/logout_dialog_title"
                     android:textColor="@color/heading_text"
-                    android:textSize="19sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:lineHeight="19sp"
                     android:text="@string/logout_dialog_message"
                     android:textColor="@color/body_text"
-                    android:textSize="12sp" />
+                    android:textSize="12.5sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
+                    android:layout_height="46dp"
                     android:layout_marginTop="18dp"
                     android:orientation="horizontal"
                     android:weightSum="2">
@@ -592,31 +664,31 @@
                         android:id="@+id/btnCancelLogout"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="4dp"
+                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_btn_dialog_cancel"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:includeFontPadding="false"
                         android:text="@string/logout_dialog_cancel"
                         android:textColor="@color/brand_800"
-                        android:textSize="13sp" />
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/btnConfirmLogout"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="4dp"
+                        android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_btn_dialog_confirm"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:includeFontPadding="false"
                         android:text="@string/logout_dialog_confirm"
                         android:textColor="@color/white"
-                        android:textSize="13sp" />
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

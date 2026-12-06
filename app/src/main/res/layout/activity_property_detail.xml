@@ -1,424 +1,413 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/detailRoot"
+    android:id="@+id/propertyDetailRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_profile_screen"
-    tools:context=".PropertyDetailActivity">
+    android:background="@drawable/bg_profile_screen">
 
-    <!-- Top App Bar (Matches Figma 1:1354 & 21:396) -->
     <LinearLayout
         android:id="@+id/headerDetail"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/white"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:minHeight="60dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <LinearLayout
-            android:id="@+id/headerDetailInner"
-            android:layout_width="match_parent"
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Kembali"
+            android:padding="10dp"
+            android:src="@drawable/ic_back_arrow" />
+
+        <TextView
+            android:id="@+id/tvDetailHeaderTitle"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:minHeight="58dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="8dp">
-
-            <FrameLayout
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_notification_btn"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
-                    android:layout_gravity="center"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_back_arrow" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/tvDetailHeaderTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:lineHeight="26sp"
-                android:text="@string/detail_title_default"
-                android:textColor="@color/heading_text"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="40dp"
-                android:layout_height="40dp" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/card_stroke" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/detail_title_default"
+            android:textColor="@color/brand_900"
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Scrollable Detail Content -->
+    <View
+        android:id="@+id/dividerDetailHeader"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke"
+        app:layout_constraintTop_toBottomOf="@id/headerDetail" />
+
+    <LinearLayout
+        android:id="@+id/layoutDetailLoading"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="visible"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/dividerDetailHeader">
+
+        <ProgressBar
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:indeterminateTint="@color/brand_800" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Memuat rincian properti..."
+            android:textColor="@color/body_text"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/layoutDetailNotFound"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/dividerDetailHeader">
+
+        <TextView
+            android:id="@+id/tvDetailNotFoundTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Properti tidak ditemukan"
+            android:textColor="@color/heading_text"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDetailNotFoundDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="ID properti yang Anda akses tidak valid atau unit sudah dihapus."
+            android:textColor="@color/body_text"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnBackToCatalog"
+            android:layout_width="wrap_content"
+            android:layout_height="46dp"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_btn_booking"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="22dp"
+            android:text="Kembali ke Katalog"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
     <ScrollView
         android:id="@+id/scrollDetailContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
         android:overScrollMode="never"
-        app:layout_constraintBottom_toTopOf="@id/bottomBookingContainer"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomBookingBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/headerDetail">
+        app:layout_constraintTop_toBottomOf="@id/dividerDetailHeader">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="30dp">
+            android:paddingBottom="24dp">
 
-            <!-- Property Media Card with Carousel Indicators -->
             <FrameLayout
-                android:id="@+id/detailMediaContainer"
+                android:id="@+id/frameDetailHero"
                 android:layout_width="match_parent"
-                android:layout_height="238dp"
+                android:layout_height="230dp"
                 android:background="@drawable/bg_detail_kos_media">
 
-                <LinearLayout
+                <ImageView
+                    android:id="@+id/ivDetailHeroImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+
+                <TextView
+                    android:id="@+id/tvDetailCategoryPill"
                     android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_pill_category_white"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Kos"
+                    android:textColor="@color/brand_800"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDetailPhotoCounter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginEnd="14dp"
+                    android:background="@drawable/bg_pill_category_white"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="1 / 1"
+                    android:textColor="@color/heading_text"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/layoutPhotoControls"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="12dp"
+                    android:layout_gravity="bottom"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:padding="12dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnPrevPhoto"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_pill_category_white"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="Foto Sebelumnya"
+                        android:textColor="@color/heading_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
                     <View
-                        android:layout_width="18dp"
-                        android:layout_height="6dp"
-                        android:background="@drawable/bg_indicator_active" />
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
 
-                    <View
-                        android:layout_width="6dp"
-                        android:layout_height="6dp"
-                        android:layout_marginStart="5dp"
-                        android:background="@drawable/bg_indicator_inactive" />
-
-                    <View
-                        android:layout_width="6dp"
-                        android:layout_height="6dp"
-                        android:layout_marginStart="5dp"
-                        android:background="@drawable/bg_indicator_inactive" />
+                    <TextView
+                        android:id="@+id/btnNextPhoto"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_pill_category_white"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="Foto Berikutnya"
+                        android:textColor="@color/heading_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Property Info Section -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="2dp"
-                android:paddingTop="18dp"
-                android:paddingBottom="4dp">
-
-                <TextView
-                    android:id="@+id/tvDetailCategoryBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_status_available_pill"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="9dp"
-                    android:text="@string/filter_kos"
-                    android:textColor="@color/brand_800"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvDetailPropertyName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:includeFontPadding="false"
-                    android:lineHeight="32sp"
-                    android:text="@string/prop_kos_a_name"
-                    android:textColor="@color/heading_text"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
+                android:padding="18dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_location_pin" />
-
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvDetailPropName"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
-                        android:includeFontPadding="false"
-                        android:lineHeight="18sp"
-                        android:text="@string/prop_location"
-                        android:textColor="@color/body_text"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="bottom"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvDetailPrice"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:lineHeight="27sp"
-                        android:text="@string/prop_kos_a_price"
-                        android:textColor="@color/brand_800"
-                        android:textSize="18sp"
+                        android:layout_weight="1"
+                        android:text="Nama Properti"
+                        android:textColor="@color/heading_text"
+                        android:textSize="22sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvDetailPeriod"
+                        android:id="@+id/tvDetailStatusBadge"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:includeFontPadding="false"
-                        android:lineHeight="27sp"
-                        android:text="@string/prop_period_month"
-                        android:textColor="@color/body_text"
-                        android:textSize="12sp" />
+                        android:layout_height="26dp"
+                        android:background="@drawable/bg_status_available_pill"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="Tersedia"
+                        android:textColor="@color/brand_800"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <!-- Fasilitas Section -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvDetailAddress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="25sp"
-                    android:text="@string/detail_facilities_title"
-                    android:textColor="@color/heading_text"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <!-- Row 1: Wi-Fi & Kamar mandi -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal"
-                    android:weightSum="2">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <FrameLayout
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:background="@drawable/bg_facility_icon_box">
-
-                            <ImageView
-                                android:layout_width="21dp"
-                                android:layout_height="21dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_facility_wifi" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:includeFontPadding="false"
-                            android:text="@string/facility_wifi"
-                            android:textColor="@color/heading_text"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <FrameLayout
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:background="@drawable/bg_facility_icon_box">
-
-                            <ImageView
-                                android:layout_width="21dp"
-                                android:layout_height="21dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_facility_bathroom" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:includeFontPadding="false"
-                            android:text="@string/facility_bathroom"
-                            android:textColor="@color/heading_text"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Row 2: AC -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="34dp"
                     android:layout_marginTop="6dp"
+                    android:text="Brebes, Jawa Tengah"
+                    android:textColor="@color/body_text"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <FrameLayout
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_facility_icon_box">
-
-                        <ImageView
-                            android:layout_width="21dp"
-                            android:layout_height="21dp"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_facility_ac" />
-                    </FrameLayout>
-
                     <TextView
+                        android:id="@+id/tvDetailRatingSummary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:includeFontPadding="false"
-                        android:text="@string/facility_ac"
-                        android:textColor="@color/heading_text"
+                        android:text="Belum ada ulasan"
+                        android:textColor="@color/warning_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDetailUnitInfo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="• 1 unit tersedia"
+                        android:textColor="@color/body_text"
                         android:textSize="12sp" />
                 </LinearLayout>
-            </LinearLayout>
 
-            <!-- Deskripsi Section -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:orientation="vertical">
+                <LinearLayout
+                    android:id="@+id/cardAvailabilityNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_avail_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/tvAvailNoticeTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Unit Siap Ditempati"
+                        android:textColor="@color/brand_800"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAvailNoticeDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/detail_avail_desc"
+                        android:textColor="@color/button_text"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="25sp"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/detail_facilities_title"
+                    android:textColor="@color/heading_text"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/containerDetailFacilities"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
                     android:text="@string/detail_description_title"
                     android:textColor="@color/heading_text"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvDetailDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:includeFontPadding="false"
+                    android:layout_marginTop="6dp"
                     android:lineHeight="21sp"
                     android:text="@string/detail_desc_kos"
-                    android:textColor="@color/body_text"
+                    android:textColor="@color/button_text"
                     android:textSize="13sp" />
-            </LinearLayout>
-
-            <!-- Availability Status Card -->
-            <LinearLayout
-                android:id="@+id/availabilityCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@drawable/bg_avail_card"
-                android:orientation="vertical"
-                android:padding="13dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/ivStatusCheck"
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
-                        android:layout_marginEnd="6dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_status_check" />
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Ulasan Penyewa"
+                        android:textColor="@color/heading_text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvAvailabilityTitle"
+                        android:id="@+id/btnSeeAllReviews"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:lineHeight="19sp"
-                        android:text="@string/prop_status_available"
+                        android:layout_height="44dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="8dp"
+                        android:text="Lihat Semua Ulasan"
                         android:textColor="@color/brand_800"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvAvailabilityDesc"
+                <LinearLayout
+                    android:id="@+id/containerDetailReviewsPreview"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:includeFontPadding="false"
-                    android:lineHeight="17sp"
-                    android:text="@string/detail_avail_desc"
-                    android:textColor="@color/body_text"
-                    android:textSize="11sp" />
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Booking / Waiting List Action Bar -->
     <LinearLayout
-        android:id="@+id/bottomBookingContainer"
+        android:id="@+id/bottomBookingBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/white"
         android:elevation="8dp"
         android:orientation="vertical"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
@@ -428,15 +417,14 @@
             android:layout_height="1dp"
             android:background="@color/card_stroke" />
 
-        <!-- Available Action Layout (Matches Figma 1:1422) -->
         <LinearLayout
-            android:id="@+id/layoutAvailableAction"
+            android:id="@+id/bottomBookingBarInner"
             android:layout_width="match_parent"
-            android:layout_height="76dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="18dp"
-            android:paddingVertical="10dp">
+            android:paddingVertical="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -447,92 +435,35 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="15sp"
                     android:text="@string/detail_rent_label"
                     android:textColor="@color/body_text"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
 
                 <TextView
-                    android:id="@+id/tvBottomPriceAvail"
+                    android:id="@+id/tvDetailBottomPrice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="21sp"
-                    android:text="@string/prop_kos_a_price"
-                    android:textColor="@color/brand_800"
-                    android:textSize="14sp"
+                    android:layout_marginTop="2dp"
+                    android:text="Rp1.200.000 / bulan"
+                    android:textColor="@color/brand_900"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/btnBookingNow"
-                android:layout_width="152dp"
-                android:layout_height="44dp"
+                android:id="@+id/btnDetailPrimaryAction"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_btn_booking"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:includeFontPadding="false"
-                android:paddingHorizontal="16dp"
+                android:minWidth="168dp"
+                android:paddingHorizontal="20dp"
                 android:text="@string/detail_btn_booking"
                 android:textColor="@color/white"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Unavailable Action Layout (Matches Figma 21:455) -->
-        <LinearLayout
-            android:id="@+id/layoutUnavailableAction"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="12dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:gravity="center_vertical"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="15sp"
-                    android:text="@string/detail_rent_label"
-                    android:textColor="@color/body_text"
-                    android:textSize="10sp" />
-
-                <TextView
-                    android:id="@+id/tvBottomPriceUnavail"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:lineHeight="21sp"
-                    android:text="@string/prop_ruko_b_price"
-                    android:textColor="@color/danger_700"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/btnWaitingList"
-                android:layout_width="match_parent"
-                android:layout_height="42dp"
-                android:layout_marginTop="11dp"
-                android:background="@drawable/bg_btn_waiting_list"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:paddingHorizontal="10dp"
-                android:text="@string/detail_btn_waiting_list"
-                android:textColor="@color/danger_700"
-                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 

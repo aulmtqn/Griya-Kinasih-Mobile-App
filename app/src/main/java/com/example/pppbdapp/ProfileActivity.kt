@@ -3,86 +3,107 @@ package com.example.pppbdapp
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
+import com.example.pppbdapp.network.ApiResult
+import com.example.pppbdapp.network.GriyaApi
+import com.example.pppbdapp.network.ImageLoader
 
-@Suppress("DEPRECATION")
 class ProfileActivity : AppCompatActivity() {
 
-    private lateinit var logoutDialogOverlay: View
+    private lateinit var tvAvatarInitial: TextView
+    private lateinit var ivAvatarPhoto: ImageView
+    private lateinit var tvUserName: TextView
+    private lateinit var tvUserEmail: TextView
+    private lateinit var tvGoogleBadge: TextView
+    private lateinit var btnGuestLogin: View
+    private lateinit var btnMenuInfo: View
+    private lateinit var btnMenuWaiting: View
+    private lateinit var btnMenuNotif: View
+    private lateinit var divMenu1: View
+    private lateinit var divMenu2: View
+    private lateinit var divMenu3: View
+    private lateinit var btnEditProfile: View
+    private lateinit var btnLogout: View
+    private lateinit var logoutOverlay: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_profile)
 
-        val headerProfile = findViewById<View>(R.id.headerProfile)
-        val bottomNavigationContainer = findViewById<View>(R.id.bottomNavigationContainer)
+        val header = findViewById<View>(R.id.headerProfile)
+        val bottomNav = findViewById<View>(R.id.bottomNavigationContainer)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.profileRoot)) { _, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            headerProfile.setPadding(
-                dpToPx(18),
-                systemBars.top + dpToPx(22),
-                dpToPx(18),
-                dpToPx(14)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            header.setPadding(
+                UiKit.dp(this, 18),
+                bars.top + UiKit.dp(this, 16),
+                UiKit.dp(this, 18),
+                UiKit.dp(this, 14)
             )
-            bottomNavigationContainer.setPadding(0, 0, 0, systemBars.bottom)
+            bottomNav.setPadding(0, 0, 0, bars.bottom)
             insets
         }
 
-        bindUserProfile()
-        setupClickListeners()
-    }
+        tvAvatarInitial = findViewById(R.id.tvUserAvatarInitial)
+        ivAvatarPhoto = findViewById(R.id.ivUserAvatarPhoto)
+        tvUserName = findViewById(R.id.tvUserName)
+        tvUserEmail = findViewById(R.id.tvUserEmail)
+        tvGoogleBadge = findViewById(R.id.tvGoogleBadge)
+        btnGuestLogin = findViewById(R.id.btnProfileGuestLogin)
+        btnMenuInfo = findViewById(R.id.btnMenuInfoProfil)
+        btnMenuWaiting = findViewById(R.id.btnMenuWaitingList)
+        btnMenuNotif = findViewById(R.id.btnMenuNotifications)
+        divMenu1 = findViewById(R.id.divMenu1)
+        divMenu2 = findViewById(R.id.divMenu2)
+        divMenu3 = findViewById(R.id.divMenu3)
+        btnEditProfile = findViewById(R.id.btnEditProfile)
+        btnLogout = findViewById(R.id.btnLogout)
+        logoutOverlay = findViewById(R.id.logoutDialogOverlay)
 
-    private fun bindUserProfile() {
-        val userName = GoogleAuthManager.getUserName(this)
-        val userEmail = GoogleAuthManager.getUserEmail(this)
-        val initial = userName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "H"
+        UiKit.setupBottomNav(this, UiKit.NavTab.PROFILE)
 
-        findViewById<TextView>(R.id.tvUserAvatar).text = initial
-        findViewById<TextView>(R.id.tvUserName).text = userName
-        findViewById<TextView>(R.id.tvUserEmail).text = userEmail
-    }
-
-    private fun setupClickListeners() {
-        logoutDialogOverlay = findViewById(R.id.logoutDialogOverlay)
-
-        findViewById<View>(R.id.btnMenuInfoProfil).setOnClickListener {
-            Toast.makeText(this, getString(R.string.profile_menu_info), Toast.LENGTH_SHORT).show()
+        btnGuestLogin.setOnClickListener {
+            UiKit.openLoginScreen(this)
         }
 
-        findViewById<View>(R.id.btnMenuWaitingList).setOnClickListener {
-            Toast.makeText(this, getString(R.string.profile_menu_waiting_list), Toast.LENGTH_SHORT).show()
+        btnMenuInfo.setOnClickListener {
+            startActivity(Intent(this, ProfileInfoActivity::class.java))
         }
-
+        btnMenuWaiting.setOnClickListener {
+            startActivity(Intent(this, WaitingListActivity::class.java))
+        }
+        btnMenuNotif.setOnClickListener {
+            startActivity(Intent(this, NotificationsActivity::class.java))
+        }
+        findViewById<View>(R.id.btnMenuContact).setOnClickListener {
+            startActivity(Intent(this, ContactActivity::class.java))
+        }
         findViewById<View>(R.id.btnMenuPengaturan).setOnClickListener {
-            Toast.makeText(this, getString(R.string.profile_menu_settings), Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        btnEditProfile.setOnClickListener {
+            startActivity(Intent(this, EditProfileActivity::class.java))
         }
 
-        findViewById<View>(R.id.btnEditProfile).setOnClickListener {
-            Toast.makeText(this, getString(R.string.profile_btn_edit), Toast.LENGTH_SHORT).show()
+        btnLogout.setOnClickListener {
+            logoutOverlay.visibility = View.VISIBLE
         }
-
-        findViewById<View>(R.id.btnLogout).setOnClickListener {
-            logoutDialogOverlay.visibility = View.VISIBLE
-        }
-
         findViewById<View>(R.id.btnCancelLogout).setOnClickListener {
-            logoutDialogOverlay.visibility = View.GONE
+            logoutOverlay.visibility = View.GONE
         }
-
-        logoutDialogOverlay.setOnClickListener {
-            logoutDialogOverlay.visibility = View.GONE
+        logoutOverlay.setOnClickListener {
+            logoutOverlay.visibility = View.GONE
         }
-
         findViewById<View>(R.id.btnConfirmLogout).setOnClickListener {
+            logoutOverlay.visibility = View.GONE
             GoogleAuthManager.clearSession(this) {
                 val intent = Intent(this, MainActivity::class.java).apply {
                     putExtra(MainActivity.EXTRA_SKIP_SPLASH, true)
@@ -92,45 +113,86 @@ class ProfileActivity : AppCompatActivity() {
                 finish()
             }
         }
-
-        // Bottom Navigation
-        findViewById<View>(R.id.navHome).setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            }
-            startActivity(intent)
-            overridePendingTransition(0, 0)
-        }
-
-        findViewById<View>(R.id.navProperti).setOnClickListener {
-            val intent = Intent(this, PropertiesActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-            }
-            startActivity(intent)
-            overridePendingTransition(0, 0)
-        }
-
-        findViewById<View>(R.id.navSewaan).setOnClickListener {
-            Toast.makeText(this, getString(R.string.nav_sewaan), Toast.LENGTH_SHORT).show()
-        }
-
-        findViewById<View>(R.id.navProfile).setOnClickListener {
-            // Already on Profile
-        }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (logoutDialogOverlay.isVisible) {
-                    logoutDialogOverlay.visibility = View.GONE
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
-            }
-        })
     }
 
-    private fun dpToPx(dp: Int): Int {
-        return (dp * resources.displayMetrics.density).toInt()
+    override fun onResume() {
+        super.onResume()
+        bindProfileUi()
+        if (GoogleAuthManager.isLoggedIn(this)) {
+            GriyaApi.runAsync(
+                activity = this,
+                context = this,
+                block = { ctx -> GriyaApi.getProfileSync(ctx) },
+                onComplete = { res ->
+                    if (res is ApiResult.Success) {
+                        bindProfileUi()
+                    }
+                }
+            )
+        }
+    }
+
+    private fun bindProfileUi() {
+        val loggedIn = GoogleAuthManager.isLoggedIn(this)
+        if (!loggedIn) {
+            ivAvatarPhoto.visibility = View.GONE
+            tvAvatarInitial.text = "G"
+            tvUserName.text = "Tamu Griya Kinasih"
+            tvUserEmail.text = "Belum masuk ke akun Google"
+            tvGoogleBadge.text = "Mode Jelajah Publik"
+            tvGoogleBadge.setBackgroundResource(R.drawable.bg_badge_google)
+            tvGoogleBadge.setTextColor(ContextCompat.getColor(this, R.color.brand_800))
+            tvGoogleBadge.setOnClickListener(null)
+
+            btnGuestLogin.visibility = View.VISIBLE
+            btnMenuInfo.visibility = View.GONE
+            btnMenuWaiting.visibility = View.GONE
+            btnMenuNotif.visibility = View.GONE
+            divMenu1.visibility = View.GONE
+            divMenu2.visibility = View.GONE
+            divMenu3.visibility = View.GONE
+            btnEditProfile.visibility = View.GONE
+            btnLogout.visibility = View.GONE
+            return
+        }
+
+        btnGuestLogin.visibility = View.GONE
+        btnMenuInfo.visibility = View.VISIBLE
+        btnMenuWaiting.visibility = View.VISIBLE
+        btnMenuNotif.visibility = View.VISIBLE
+        divMenu1.visibility = View.VISIBLE
+        divMenu2.visibility = View.VISIBLE
+        divMenu3.visibility = View.VISIBLE
+        btnEditProfile.visibility = View.VISIBLE
+        btnLogout.visibility = View.VISIBLE
+
+        val name = GoogleAuthManager.getUserName(this)
+        tvUserName.text = name
+        tvUserEmail.text = GoogleAuthManager.getUserEmail(this)
+        tvAvatarInitial.text = name.firstOrNull()?.uppercaseChar()?.toString() ?: "U"
+
+        val avatarUrl = GoogleAuthManager.getUserAvatar(this)
+        if (!avatarUrl.isNullOrBlank()) {
+            ivAvatarPhoto.visibility = View.VISIBLE
+            ImageLoader.load(ivAvatarPhoto, avatarUrl) { ok ->
+                ivAvatarPhoto.visibility = if (ok) View.VISIBLE else View.GONE
+            }
+        } else {
+            ivAvatarPhoto.visibility = View.GONE
+        }
+
+        if (GoogleAuthManager.isWhatsappVerified(this)) {
+            tvGoogleBadge.text = "Google & WhatsApp Terverifikasi (${GoogleAuthManager.getUserPhone(this)})"
+            tvGoogleBadge.setBackgroundResource(R.drawable.bg_badge_google)
+            tvGoogleBadge.setTextColor(ContextCompat.getColor(this, R.color.brand_800))
+            tvGoogleBadge.setOnClickListener(null)
+        } else {
+            tvGoogleBadge.text = "WhatsApp Belum Terverifikasi (Ketuk untuk Verifikasi)"
+            tvGoogleBadge.setBackgroundResource(R.drawable.bg_status_booking_pill)
+            tvGoogleBadge.setTextColor(ContextCompat.getColor(this, R.color.warning_text))
+            tvGoogleBadge.setOnClickListener {
+                startActivity(Intent(this, WhatsAppVerificationActivity::class.java))
+            }
+        }
     }
 }

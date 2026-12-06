@@ -1,49 +1,65 @@
 package com.example.pppbdapp
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.view.animation.PathInterpolator
-import android.widget.Toast
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pppbdapp.network.ApiResult
+import com.example.pppbdapp.network.GriyaApi
 import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 
 @Suppress("DEPRECATION")
 class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_SKIP_SPLASH = "extra_skip_splash"
+        const val EXTRA_PROMPT_MESSAGE = "extra_prompt_message"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val smoothInterpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
-    private val googleAccountPickerLauncher = registerForActivityResult(
+    private lateinit var tvLoginError: TextView
+    private lateinit var pbLoginLoading: ProgressBar
+    private lateinit var btnGoogleLogin: View
+    private lateinit var btnExploreGuest: View
+
+    private val googleSignInLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            if (GoogleAuthManager.saveFromAccountPicker(this, result.data)) {
-                navigateToHome()
-                return@registerForActivityResult
-            }
-        }
-
-        // Also handle standard GoogleSignInAccount intent payload if present
         val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         try {
             val account = task.getResult(ApiException::class.java)
-            GoogleAuthManager.saveFromAccount(this, account)
-            navigateToHome()
-        } catch (_: ApiException) {
-            // User canceled or closed the dialog without selecting an account
+            val idToken = account.idToken
+            if (idToken.isNullOrBlank()) {
+                setLoading(false)
+                showError("ID Token Google tidak tersedia. Pastikan koneksi Google Play Services aktif.")
+                return@registerForActivityResult
+            }
+            verifyTokenWithBackend(idToken)
+        } catch (e: ApiException) {
+            setLoading(false)
+            val msg = when (e.statusCode) {
+                GoogleSignInStatusCodes.SIGN_IN_CANCELLED,
+                CommonStatusCodes.CANCELED -> "Login Google dibatalkan. Silakan pilih akun Google untuk masuk."
+                CommonStatusCodes.NETWORK_ERROR -> "Koneksi internet bermasalah saat menghubungi Google."
+                CommonStatusCodes.DEVELOPER_ERROR -> "Konfigurasi SHA-1 / Package OAuth belum sinkron di Google Cloud Console (kode 10)."
+                else -> "Autentikasi Google gagal (kode ${e.statusCode})."
+            }
+            showError(msg)
         }
     }
 
@@ -56,6 +72,10 @@ class MainActivity : AppCompatActivity() {
         val brandContainer = findViewById<View>(R.id.brandContainer)
         val splashLargeBrand = findViewById<View>(R.id.splashLargeBrand)
         val cardLogin = findViewById<View>(R.id.cardLogin)
+        tvLoginError = findViewById(R.id.tvLoginError)
+        pbLoginLoading = findViewById(R.id.pbLoginLoading)
+        btnGoogleLogin = findViewById(R.id.btnGoogleLogin)
+        btnExploreGuest = findViewById(R.id.btnExploreGuest)
 
         ViewCompat.setOnApplyWindowInsetsListener(mainRoot) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -63,23 +83,34 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        findViewById<View>(R.id.btnGoogleLogin).setOnClickListener {
-            try {
-                val pickerIntent = GoogleAuthManager.createAccountPickerIntent()
-                googleAccountPickerLauncher.launch(pickerIntent)
-            } catch (e: Exception) {
-                Toast.makeText(
-                    this,
-                    "Gagal membuka pemilihan akun Google: ${e.localizedMessage}",
-                    Toast.LENGTH_SHORT
-                ).show()
+        intent.getStringExtra(EXTRA_PROMPT_MESSAGE)?.takeIf { it.isNotBlank() }?.let {
+            showError(it)
+        }
+
+        btnGoogleLogin.setOnClickListener {
+            tvLoginError.visibility = View.GONE
+            setLoading(true)
+            val client = GoogleAuthManager.getGoogleSignInClient(this)
+            // Sign out cached picker selection first so the user can choose any Google account cleanly.
+            client.signOut().addOnCompleteListener {
+                googleSignInLauncher.launch(client.signInIntent)
             }
         }
 
+        btnExploreGuest.setOnClickListener {
+            navigateToHome()
+        }
+
+        findViewById<View>(R.id.btnLoginServerSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
         val skipSplash = intent.getBooleanExtra(EXTRA_SKIP_SPLASH, false) || savedInstanceState != null
-        if (skipSplash) {
+        val animScale = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+
+        if (skipSplash || animScale == 0f) {
             if (GoogleAuthManager.isLoggedIn(this)) {
-                navigateToHome()
+                routeLoggedInUser()
                 return
             }
             brandContainer.alpha = 1f
@@ -92,14 +123,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Plays the 5-stage opening splash sequence from Figma:
-     * 1. Frame 33:10: Blank gradient screen (brand starts off-screen at bottom)
-     * 2. Frame 33:48: Compact horizontal brand (45dp logo + GRIYA/KINASIH) glides to screen center
-     * 3. Frame 33:61: Expands into large centered vertical brand (150dp logo + 24sp GRIYA/KINASIH below)
-     * 4. Frame 33:74: Contracts back into compact horizontal brand in screen center
-     * 5. Frame 33:87 -> 1:22: Glides upward to top header position (marginTop = 18dp), then reveals Login or Home
-     */
+    private fun verifyTokenWithBackend(idToken: String) {
+        setLoading(true)
+        GriyaApi.runAsync(
+            activity = this,
+            context = this,
+            block = { ctx -> GriyaApi.loginWithGoogleSync(ctx, idToken) },
+            onComplete = { res ->
+                setLoading(false)
+                when (res) {
+                    is ApiResult.Success -> {
+                        val payload = res.data
+                        if (payload.user.role.equals("admin", ignoreCase = true)) {
+                            GoogleAuthManager.getGoogleSignInClient(this).signOut()
+                            showError(
+                                "Akun ini terdaftar sebagai Admin. Aplikasi Android khusus untuk Penyewa, silakan gunakan Website Griya Kinasih untuk panel Admin."
+                            )
+                            return@runAsync
+                        }
+                        GoogleAuthManager.saveAuthPayload(this, payload)
+                        routeLoggedInUser()
+                    }
+                    is ApiResult.Error -> {
+                        showError(res.message)
+                    }
+                }
+            }
+        )
+    }
+
+    private fun routeLoggedInUser() {
+        if (!GoogleAuthManager.isWhatsappVerified(this)) {
+            val intent = Intent(this, WhatsAppVerificationActivity::class.java)
+            startActivity(intent)
+            finish()
+        } else {
+            navigateToHome()
+        }
+    }
+
+    private fun setLoading(loading: Boolean) {
+        pbLoginLoading.visibility = if (loading) View.VISIBLE else View.GONE
+        btnGoogleLogin.isEnabled = !loading
+        btnGoogleLogin.alpha = if (loading) 0.6f else 1f
+        btnExploreGuest.isEnabled = !loading
+    }
+
+    private fun showError(msg: String) {
+        tvLoginError.text = msg
+        tvLoginError.visibility = View.VISIBLE
+    }
+
     private fun runFiveStageSplashSequence(
         mainRoot: View,
         brandContainer: View,
@@ -118,13 +192,11 @@ class MainActivity : AppCompatActivity() {
             val centerOffsetY = (mainRoot.height / 2f) - (brandContainer.top + brandContainer.height / 2f)
             val bottomOffsetY = (mainRoot.height - brandContainer.top).toFloat()
 
-            // Stage 1 (33:10): Start off-screen at the bottom on a blank gradient screen
             brandContainer.translationY = bottomOffsetY
             brandContainer.scaleX = 1f
             brandContainer.scaleY = 1f
             brandContainer.alpha = 0f
 
-            // Stage 2 (33:48): Compact horizontal brand rises into the center of the screen
             mainHandler.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 brandContainer.animate()
@@ -135,7 +207,6 @@ class MainActivity : AppCompatActivity() {
                     .start()
             }, 220L)
 
-            // Stage 3 (33:61): Morphs/expands into the large centered vertical brand (150dp logo + 24sp text)
             mainHandler.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 brandContainer.animate()
@@ -159,7 +230,6 @@ class MainActivity : AppCompatActivity() {
                     .start()
             }, 860L)
 
-            // Stage 4 (33:74): Contracts back into the compact horizontal brand in the center
             mainHandler.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 splashLargeBrand.animate()
@@ -182,7 +252,6 @@ class MainActivity : AppCompatActivity() {
                     .start()
             }, 1720L)
 
-            // Stage 5 (33:87): Compact horizontal brand glides upward from center to top header
             mainHandler.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 brandContainer.animate()
@@ -192,11 +261,10 @@ class MainActivity : AppCompatActivity() {
                     .start()
             }, 2280L)
 
-            // Final Stage (1:22 Login Card or HomeActivity if logged in)
             mainHandler.postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 if (GoogleAuthManager.isLoggedIn(this)) {
-                    navigateToHome()
+                    routeLoggedInUser()
                 } else {
                     cardLogin.visibility = View.VISIBLE
                     cardLogin.translationY = dpToPx(28).toFloat()
