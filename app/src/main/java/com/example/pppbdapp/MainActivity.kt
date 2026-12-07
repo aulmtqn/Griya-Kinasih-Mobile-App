@@ -191,44 +191,44 @@ class MainActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@post
 
             val centerOffsetY = (mainRoot.height / 2f) - (brandContainer.top + brandContainer.height / 2f)
-            val heroScale = 1.32f
-            val pulseMinScale = 1.18f
-            val pulseMinAlpha = 0.45f
+            val heroScale = 1.24f
+            val pulseMinScale = 1.19f
+            val pulseMinAlpha = 0.62f
 
             brandContainer.pivotX = brandContainer.width / 2f
             brandContainer.pivotY = brandContainer.height / 2f
-            brandContainer.translationY = centerOffsetY + dpToPx(14).toFloat()
-            brandContainer.scaleX = 1.12f
-            brandContainer.scaleY = 1.12f
+            brandContainer.translationY = centerOffsetY + dpToPx(10).toFloat()
+            brandContainer.scaleX = 1.18f
+            brandContainer.scaleY = 1.18f
             brandContainer.alpha = 0f
 
             // Tahap 1: Logo masuk lembut tepat di tengah layar.
             val enterSet = AnimatorSet().apply {
                 playTogether(
-                    ObjectAnimator.ofFloat(brandContainer, View.TRANSLATION_Y, centerOffsetY + dpToPx(14).toFloat(), centerOffsetY),
-                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, 1.12f, heroScale),
-                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, 1.12f, heroScale),
+                    ObjectAnimator.ofFloat(brandContainer, View.TRANSLATION_Y, centerOffsetY + dpToPx(10).toFloat(), centerOffsetY),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, 1.18f, heroScale),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, 1.18f, heroScale),
                     ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 0f, 1f)
                 )
                 duration = 360L
                 interpolator = smoothInterpolator
             }
 
-            // Tahap 2: Breathing pulse (zoom out/in kecil + opacity redup-terang) 2 siklus penuh sebagai indikator loading.
+            // Tahap 2: Breathing pulse halus (zoom out/in tipis ~4% + opacity lembut) 2 siklus sebagai indikator loading.
             val pulseScaleX = ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, heroScale, pulseMinScale).apply {
-                duration = 420L
+                duration = 480L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = 3
                 interpolator = breathInterpolator
             }
             val pulseScaleY = ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, heroScale, pulseMinScale).apply {
-                duration = 420L
+                duration = 480L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = 3
                 interpolator = breathInterpolator
             }
             val pulseAlpha = ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 1f, pulseMinAlpha).apply {
-                duration = 420L
+                duration = 480L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = 3
                 interpolator = breathInterpolator
@@ -239,14 +239,14 @@ class MainActivity : AppCompatActivity() {
 
             // Tahap 3: Logo meluncur mulus dari tengah ke posisi header atas sambil mengecil ke skala normal (1.0f).
             val glideUpSet = AnimatorSet().apply {
-                startDelay = 120L
+                startDelay = 100L
                 playTogether(
                     ObjectAnimator.ofFloat(brandContainer, View.TRANSLATION_Y, centerOffsetY, 0f),
                     ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, heroScale, 1f),
                     ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, heroScale, 1f),
                     ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 1f, 1f)
                 )
-                duration = 480L
+                duration = 460L
                 interpolator = smoothInterpolator
             }
 
