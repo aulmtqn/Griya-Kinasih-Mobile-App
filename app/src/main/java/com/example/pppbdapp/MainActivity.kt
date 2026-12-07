@@ -1,9 +1,12 @@
 package com.example.pppbdapp
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.view.animation.PathInterpolator
@@ -29,8 +32,9 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_PROMPT_MESSAGE = "extra_prompt_message"
     }
 
-    private val mainHandler = Handler(Looper.getMainLooper())
     private val smoothInterpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+    private val breathInterpolator = PathInterpolator(0.45f, 0f, 0.55f, 1f)
+    private var splashAnimator: AnimatorSet? = null
 
     private lateinit var tvLoginError: TextView
     private lateinit var pbLoginLoading: ProgressBar
@@ -70,7 +74,6 @@ class MainActivity : AppCompatActivity() {
 
         val mainRoot = findViewById<View>(R.id.main)
         val brandContainer = findViewById<View>(R.id.brandContainer)
-        val splashLargeBrand = findViewById<View>(R.id.splashLargeBrand)
         val cardLogin = findViewById<View>(R.id.cardLogin)
         tvLoginError = findViewById(R.id.tvLoginError)
         pbLoginLoading = findViewById(R.id.pbLoginLoading)
@@ -114,12 +117,13 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             brandContainer.alpha = 1f
+            brandContainer.scaleX = 1f
+            brandContainer.scaleY = 1f
             brandContainer.translationY = 0f
-            splashLargeBrand.visibility = View.GONE
             cardLogin.visibility = View.VISIBLE
             cardLogin.alpha = 1f
         } else {
-            runFiveStageSplashSequence(mainRoot, brandContainer, splashLargeBrand, cardLogin)
+            runSplashLoadingSequence(mainRoot, brandContainer, cardLogin)
         }
     }
 
@@ -174,15 +178,12 @@ class MainActivity : AppCompatActivity() {
         tvLoginError.visibility = View.VISIBLE
     }
 
-    private fun runFiveStageSplashSequence(
+    private fun runSplashLoadingSequence(
         mainRoot: View,
         brandContainer: View,
-        splashLargeBrand: View,
         cardLogin: View
     ) {
         brandContainer.alpha = 0f
-        splashLargeBrand.alpha = 0f
-        splashLargeBrand.visibility = View.INVISIBLE
         cardLogin.alpha = 0f
         cardLogin.visibility = View.INVISIBLE
 
@@ -190,98 +191,101 @@ class MainActivity : AppCompatActivity() {
             if (isFinishing || isDestroyed) return@post
 
             val centerOffsetY = (mainRoot.height / 2f) - (brandContainer.top + brandContainer.height / 2f)
-            val bottomOffsetY = (mainRoot.height - brandContainer.top).toFloat()
+            val heroScale = 1.32f
+            val pulseMinScale = 1.18f
+            val pulseMinAlpha = 0.45f
 
-            brandContainer.translationY = bottomOffsetY
-            brandContainer.scaleX = 1f
-            brandContainer.scaleY = 1f
+            brandContainer.pivotX = brandContainer.width / 2f
+            brandContainer.pivotY = brandContainer.height / 2f
+            brandContainer.translationY = centerOffsetY + dpToPx(14).toFloat()
+            brandContainer.scaleX = 1.12f
+            brandContainer.scaleY = 1.12f
             brandContainer.alpha = 0f
 
-            mainHandler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                brandContainer.animate()
-                    .translationY(centerOffsetY)
-                    .alpha(1f)
-                    .setDuration(420L)
-                    .setInterpolator(smoothInterpolator)
-                    .start()
-            }, 220L)
+            // Tahap 1: Logo masuk lembut tepat di tengah layar.
+            val enterSet = AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(brandContainer, View.TRANSLATION_Y, centerOffsetY + dpToPx(14).toFloat(), centerOffsetY),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, 1.12f, heroScale),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, 1.12f, heroScale),
+                    ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 0f, 1f)
+                )
+                duration = 360L
+                interpolator = smoothInterpolator
+            }
 
-            mainHandler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                brandContainer.animate()
-                    .scaleX(1.35f)
-                    .scaleY(1.35f)
-                    .alpha(0f)
-                    .setDuration(300L)
-                    .setInterpolator(smoothInterpolator)
-                    .start()
+            // Tahap 2: Breathing pulse (zoom out/in kecil + opacity redup-terang) 2 siklus penuh sebagai indikator loading.
+            val pulseScaleX = ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, heroScale, pulseMinScale).apply {
+                duration = 420L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = 3
+                interpolator = breathInterpolator
+            }
+            val pulseScaleY = ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, heroScale, pulseMinScale).apply {
+                duration = 420L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = 3
+                interpolator = breathInterpolator
+            }
+            val pulseAlpha = ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 1f, pulseMinAlpha).apply {
+                duration = 420L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = 3
+                interpolator = breathInterpolator
+            }
+            val pulseSet = AnimatorSet().apply {
+                playTogether(pulseScaleX, pulseScaleY, pulseAlpha)
+            }
 
-                splashLargeBrand.visibility = View.VISIBLE
-                splashLargeBrand.scaleX = 0.55f
-                splashLargeBrand.scaleY = 0.55f
-                splashLargeBrand.alpha = 0f
-                splashLargeBrand.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(380L)
-                    .setInterpolator(smoothInterpolator)
-                    .start()
-            }, 860L)
+            // Tahap 3: Logo meluncur mulus dari tengah ke posisi header atas sambil mengecil ke skala normal (1.0f).
+            val glideUpSet = AnimatorSet().apply {
+                startDelay = 120L
+                playTogether(
+                    ObjectAnimator.ofFloat(brandContainer, View.TRANSLATION_Y, centerOffsetY, 0f),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_X, heroScale, 1f),
+                    ObjectAnimator.ofFloat(brandContainer, View.SCALE_Y, heroScale, 1f),
+                    ObjectAnimator.ofFloat(brandContainer, View.ALPHA, 1f, 1f)
+                )
+                duration = 480L
+                interpolator = smoothInterpolator
+            }
 
-            mainHandler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                splashLargeBrand.animate()
-                    .scaleX(0.55f)
-                    .scaleY(0.55f)
-                    .alpha(0f)
-                    .setDuration(340L)
-                    .setInterpolator(smoothInterpolator)
-                    .withEndAction {
-                        splashLargeBrand.visibility = View.GONE
+            var cancelled = false
+            val fullSequence = AnimatorSet().apply {
+                playSequentially(enterSet, pulseSet, glideUpSet)
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationCancel(animation: Animator) {
+                        cancelled = true
                     }
-                    .start()
 
-                brandContainer.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .alpha(1f)
-                    .setDuration(340L)
-                    .setInterpolator(smoothInterpolator)
-                    .start()
-            }, 1720L)
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (cancelled || isFinishing || isDestroyed) return
+                        if (GoogleAuthManager.isLoggedIn(this@MainActivity)) {
+                            routeLoggedInUser()
+                        } else {
+                            cardLogin.visibility = View.VISIBLE
+                            cardLogin.translationY = dpToPx(28).toFloat()
+                            cardLogin.alpha = 0f
+                            cardLogin.animate()
+                                .translationY(0f)
+                                .alpha(1f)
+                                .setDuration(360L)
+                                .setInterpolator(smoothInterpolator)
+                                .start()
+                        }
+                    }
+                })
+            }
 
-            mainHandler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                brandContainer.animate()
-                    .translationY(0f)
-                    .setDuration(460L)
-                    .setInterpolator(smoothInterpolator)
-                    .start()
-            }, 2280L)
-
-            mainHandler.postDelayed({
-                if (isFinishing || isDestroyed) return@postDelayed
-                if (GoogleAuthManager.isLoggedIn(this)) {
-                    routeLoggedInUser()
-                } else {
-                    cardLogin.visibility = View.VISIBLE
-                    cardLogin.translationY = dpToPx(28).toFloat()
-                    cardLogin.alpha = 0f
-                    cardLogin.animate()
-                        .translationY(0f)
-                        .alpha(1f)
-                        .setDuration(360L)
-                        .setInterpolator(smoothInterpolator)
-                        .start()
-                }
-            }, 2860L)
+            splashAnimator?.cancel()
+            splashAnimator = fullSequence
+            fullSequence.start()
         }
     }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacksAndMessages(null)
+        splashAnimator?.cancel()
+        splashAnimator = null
         super.onDestroy()
     }
 
