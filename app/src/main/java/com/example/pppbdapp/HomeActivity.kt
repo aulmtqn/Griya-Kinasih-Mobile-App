@@ -2,24 +2,23 @@ package com.example.pppbdapp
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
-import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.FeaturedPropertyAdapter
+import com.example.pppbdapp.adapter.GalleryAdapter
+import com.example.pppbdapp.adapter.GridSpaceItemDecoration
+import com.example.pppbdapp.adapter.HorizontalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GalleryItem
 import com.example.pppbdapp.network.GriyaApi
-import com.example.pppbdapp.network.ImageLoader
-import com.example.pppbdapp.network.PropertyItem
 import com.example.pppbdapp.network.PublicSettings
 import com.google.android.material.card.MaterialCardView
 
@@ -37,9 +36,11 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var layoutHomeError: View
     private lateinit var tvHomeErrorMsg: TextView
     private lateinit var tvHomeEmpty: View
-    private lateinit var containerFeaturedProperties: LinearLayout
+    private lateinit var rvFeaturedProperties: RecyclerView
+    private lateinit var featuredAdapter: FeaturedPropertyAdapter
     private lateinit var sectionHomeGallery: View
-    private lateinit var containerHomeGalleries: LinearLayout
+    private lateinit var rvHomeGalleries: RecyclerView
+    private lateinit var galleryAdapter: GalleryAdapter
     private lateinit var tvHomeAddressSummary: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,10 +73,24 @@ class HomeActivity : AppCompatActivity() {
         layoutHomeError = findViewById(R.id.layoutHomeError)
         tvHomeErrorMsg = findViewById(R.id.tvHomeErrorMsg)
         tvHomeEmpty = findViewById(R.id.tvHomeEmpty)
-        containerFeaturedProperties = findViewById(R.id.containerFeaturedProperties)
+        rvFeaturedProperties = findViewById(R.id.rvFeaturedProperties)
         sectionHomeGallery = findViewById(R.id.sectionHomeGallery)
-        containerHomeGalleries = findViewById(R.id.containerHomeGalleries)
+        rvHomeGalleries = findViewById(R.id.rvHomeGalleries)
         tvHomeAddressSummary = findViewById(R.id.tvHomeAddressSummary)
+
+        featuredAdapter = FeaturedPropertyAdapter { prop ->
+            startActivity(PropertyDetailActivity.createIntent(this, prop.id))
+        }
+        rvFeaturedProperties.layoutManager = GridLayoutManager(this, 2)
+        rvFeaturedProperties.adapter = featuredAdapter
+        rvFeaturedProperties.isNestedScrollingEnabled = false
+        rvFeaturedProperties.addItemDecoration(GridSpaceItemDecoration(2, UiKit.dp(this, 12)))
+
+        galleryAdapter = GalleryAdapter()
+        rvHomeGalleries.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        rvHomeGalleries.adapter = galleryAdapter
+        rvHomeGalleries.isNestedScrollingEnabled = false
+        rvHomeGalleries.addItemDecoration(HorizontalSpaceItemDecoration(UiKit.dp(this, 10)))
 
         UiKit.setupBottomNav(this, UiKit.NavTab.HOME)
         setupClickListeners()
@@ -185,7 +200,8 @@ class HomeActivity : AppCompatActivity() {
         layoutHomeLoading.visibility = View.VISIBLE
         layoutHomeError.visibility = View.GONE
         tvHomeEmpty.visibility = View.GONE
-        containerFeaturedProperties.removeAllViews()
+        rvFeaturedProperties.visibility = View.GONE
+        featuredAdapter.submitList(emptyList())
 
         GriyaApi.runAsync(
             activity = this,
@@ -198,13 +214,17 @@ class HomeActivity : AppCompatActivity() {
                         val items = res.data.take(4)
                         if (items.isEmpty()) {
                             tvHomeEmpty.visibility = View.VISIBLE
+                            rvFeaturedProperties.visibility = View.GONE
                         } else {
-                            renderFeaturedGrid(items)
+                            tvHomeEmpty.visibility = View.GONE
+                            rvFeaturedProperties.visibility = View.VISIBLE
+                            featuredAdapter.submitList(items)
                         }
                     }
                     is ApiResult.Error -> {
                         tvHomeErrorMsg.text = res.message
                         layoutHomeError.visibility = View.VISIBLE
+                        rvFeaturedProperties.visibility = View.GONE
                     }
                 }
             }
@@ -237,199 +257,7 @@ class HomeActivity : AppCompatActivity() {
         )
     }
 
-    private fun renderFeaturedGrid(items: List<PropertyItem>) {
-        containerFeaturedProperties.removeAllViews()
-        val pairs = items.chunked(2)
-        for ((rowIdx, rowItems) in pairs.withIndex()) {
-            val rowLayout = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                weightSum = 2f
-                isBaselineAligned = false
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (rowIdx > 0) topMargin = UiKit.dp(this@HomeActivity, 12)
-                }
-            }
-            for ((colIdx, prop) in rowItems.withIndex()) {
-                val card = buildFeaturedPropertyCard(prop, isLeft = colIdx == 0)
-                rowLayout.addView(card)
-            }
-            if (rowItems.size == 1) {
-                rowLayout.addView(View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f).apply {
-                        marginStart = UiKit.dp(this@HomeActivity, 6)
-                    }
-                })
-            }
-            containerFeaturedProperties.addView(rowLayout)
-        }
-    }
-
-    private fun buildFeaturedPropertyCard(prop: PropertyItem, isLeft: Boolean): MaterialCardView {
-        val ctx = this
-        val accentColor = ContextCompat.getColor(
-            ctx,
-            if (prop.isRuko) R.color.danger_700 else R.color.brand_800
-        )
-
-        return MaterialCardView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (isLeft) marginEnd = UiKit.dp(ctx, 6) else marginStart = UiKit.dp(ctx, 6)
-            }
-            radius = UiKit.dp(ctx, 14).toFloat()
-            cardElevation = UiKit.dp(ctx, 2).toFloat()
-            setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.white))
-            strokeWidth = UiKit.dp(ctx, 1)
-            strokeColor = ContextCompat.getColor(ctx, R.color.card_stroke)
-            isClickable = true
-            isFocusable = true
-
-            val inner = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-
-            val mediaFrame = FrameLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    UiKit.dp(ctx, 112)
-                )
-                setBackgroundResource(
-                    if (prop.isRuko) R.drawable.bg_ruko_media_gradient else R.drawable.bg_kos_media_gradient
-                )
-            }
-
-            val imgView = ImageView(ctx).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            ImageLoader.load(imgView, prop.primaryImageUrl)
-            mediaFrame.addView(imgView)
-
-            val catBadge = TextView(ctx).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    UiKit.dp(ctx, 20)
-                ).apply {
-                    gravity = Gravity.TOP or Gravity.START
-                    marginStart = UiKit.dp(ctx, 8)
-                    topMargin = UiKit.dp(ctx, 8)
-                }
-                setBackgroundResource(R.drawable.bg_pill_category_white)
-                gravity = Gravity.CENTER
-                setPadding(UiKit.dp(ctx, 8), 0, UiKit.dp(ctx, 8), 0)
-                text = prop.categoryLabel
-                textSize = 10f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(accentColor)
-            }
-            mediaFrame.addView(catBadge)
-
-            val statusBadge = TextView(ctx).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    UiKit.dp(ctx, 20)
-                ).apply {
-                    gravity = Gravity.TOP or Gravity.END
-                    marginEnd = UiKit.dp(ctx, 8)
-                    topMargin = UiKit.dp(ctx, 8)
-                }
-                setBackgroundResource(
-                    if (prop.isAvailable) R.drawable.bg_status_available_pill else R.drawable.bg_status_unavailable_pill
-                )
-                gravity = Gravity.CENTER
-                setPadding(UiKit.dp(ctx, 7), 0, UiKit.dp(ctx, 7), 0)
-                text = when {
-                    prop.isAvailable -> "Tersedia (${prop.availableUnits})"
-                    prop.isMaintenance -> "Pemeriksaan"
-                    else -> "Penuh"
-                }
-                textSize = 9.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        if (prop.isAvailable) R.color.brand_800 else R.color.danger_800
-                    )
-                )
-            }
-            mediaFrame.addView(statusBadge)
-            inner.addView(mediaFrame)
-
-            val body = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(ctx, 10)
-                setPadding(p, p, p, p)
-            }
-
-            body.addView(TextView(ctx).apply {
-                text = prop.name
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(ctx, R.color.heading_text))
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-
-            body.addView(TextView(ctx).apply {
-                text = prop.address
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(ctx, R.color.body_text))
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                setPadding(0, UiKit.dp(ctx, 2), 0, 0)
-            })
-
-            if (prop.reviewsCount > 0) {
-                body.addView(TextView(ctx).apply {
-                    text = "★ %.1f (%d ulasan)".format(prop.averageRating, prop.reviewsCount)
-                    textSize = 10.5f
-                    setTextColor(ContextCompat.getColor(ctx, R.color.warning_text))
-                    setPadding(0, UiKit.dp(ctx, 3), 0, 0)
-                })
-            }
-
-            body.addView(TextView(ctx).apply {
-                text = "${FormatUtils.rupiah(prop.price)} ${prop.periodSuffix}"
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(accentColor)
-                setPadding(0, UiKit.dp(ctx, 6), 0, UiKit.dp(ctx, 8))
-            })
-
-            val detailBtn = TextView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    UiKit.dp(ctx, 40)
-                )
-                setBackgroundResource(
-                    if (prop.isRuko) R.drawable.bg_btn_lihat_detail_ruko else R.drawable.bg_btn_lihat_detail_kos
-                )
-                gravity = Gravity.CENTER
-                text = "Lihat Detail"
-                textSize = 12f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(accentColor)
-            }
-            body.addView(detailBtn)
-            inner.addView(body)
-            addView(inner)
-
-            val openAction = View.OnClickListener {
-                startActivity(PropertyDetailActivity.createIntent(ctx, prop.id))
-            }
-            setOnClickListener(openAction)
-            detailBtn.setOnClickListener(openAction)
-        }
-    }
-
     private fun renderGalleries(items: List<GalleryItem>) {
-        containerHomeGalleries.removeAllViews()
         val displayList = if (items.isNotEmpty()) {
             items
         } else {
@@ -438,71 +266,6 @@ class HomeActivity : AppCompatActivity() {
                 GalleryItem("g2", "Deretan Ruko Usaha", "Akses langsung Jl. MT Haryono untuk usaha strategis", null)
             )
         }
-
-        for ((idx, item) in displayList.withIndex()) {
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    UiKit.dp(this@HomeActivity, 210),
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (idx > 0) marginStart = UiKit.dp(this@HomeActivity, 10)
-                }
-                radius = UiKit.dp(this@HomeActivity, 12).toFloat()
-                cardElevation = UiKit.dp(this@HomeActivity, 1).toFloat()
-                setCardBackgroundColor(ContextCompat.getColor(this@HomeActivity, R.color.white))
-                strokeWidth = UiKit.dp(this@HomeActivity, 1)
-                strokeColor = ContextCompat.getColor(this@HomeActivity, R.color.card_stroke)
-            }
-
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-
-            val imgFrame = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    UiKit.dp(this@HomeActivity, 110)
-                )
-                setBackgroundResource(R.drawable.bg_kos_media_gradient)
-            }
-            val iv = ImageView(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            ImageLoader.load(iv, item.imageUrl)
-            imgFrame.addView(iv)
-            box.addView(imgFrame)
-
-            val textWrap = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@HomeActivity, 10)
-                setPadding(p, p, p, p)
-            }
-            textWrap.addView(TextView(this).apply {
-                text = item.title
-                textSize = 13f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@HomeActivity, R.color.heading_text))
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            if (item.caption.isNotBlank()) {
-                textWrap.addView(TextView(this).apply {
-                    text = item.caption
-                    textSize = 11f
-                    setTextColor(ContextCompat.getColor(this@HomeActivity, R.color.body_text))
-                    maxLines = 2
-                    ellipsize = TextUtils.TruncateAt.END
-                    setPadding(0, UiKit.dp(this@HomeActivity, 2), 0, 0)
-                })
-            }
-            box.addView(textWrap)
-            card.addView(box)
-            containerHomeGalleries.addView(card)
-        }
+        galleryAdapter.submitList(displayList)
     }
 }

@@ -3,32 +3,33 @@ package com.example.pppbdapp
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
+import com.example.pppbdapp.adapter.WaitingListAdapter
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
 import com.example.pppbdapp.network.WaitingListItem
-import com.google.android.material.card.MaterialCardView
 import java.time.LocalDate
 import java.time.ZoneId
 
 class WaitingListActivity : AppCompatActivity() {
 
     private lateinit var pbLoading: ProgressBar
+    private lateinit var scrollStates: View
     private lateinit var layoutError: View
     private lateinit var tvError: TextView
     private lateinit var layoutEmpty: View
-    private lateinit var container: LinearLayout
+    private lateinit var rvWaitingList: RecyclerView
+    private lateinit var waitingAdapter: WaitingListAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,10 +47,24 @@ class WaitingListActivity : AppCompatActivity() {
         }
 
         pbLoading = findViewById(R.id.pbWaitingListLoading)
+        scrollStates = findViewById(R.id.scrollWaitingStates)
         layoutError = findViewById(R.id.layoutWaitingError)
         tvError = findViewById(R.id.tvWaitingError)
         layoutEmpty = findViewById(R.id.layoutWaitingEmpty)
-        container = findViewById(R.id.containerWaitingList)
+        rvWaitingList = findViewById(R.id.rvWaitingList)
+
+        waitingAdapter = WaitingListAdapter(
+            onConfirmOffer = { item -> promptStartDateAndConfirmOffer(item) },
+            onViewProperty = { item ->
+                if (item.propertyId.isNotBlank()) {
+                    startActivity(PropertyDetailActivity.createIntent(this, item.propertyId))
+                }
+            },
+            onCancelWaiting = { item -> confirmCancelWaiting(item) }
+        )
+        rvWaitingList.layoutManager = LinearLayoutManager(this)
+        rvWaitingList.adapter = waitingAdapter
+        rvWaitingList.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 12)))
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnWaitingRetry).setOnClickListener { loadWaitingList() }
@@ -63,9 +78,11 @@ class WaitingListActivity : AppCompatActivity() {
 
     private fun loadWaitingList() {
         pbLoading.visibility = View.VISIBLE
+        scrollStates.visibility = View.GONE
         layoutError.visibility = View.GONE
         layoutEmpty.visibility = View.GONE
-        container.removeAllViews()
+        rvWaitingList.visibility = View.GONE
+        waitingAdapter.submitList(emptyList())
 
         GriyaApi.runAsync(
             activity = this,
@@ -76,172 +93,24 @@ class WaitingListActivity : AppCompatActivity() {
                 when (res) {
                     is ApiResult.Success -> {
                         if (res.data.isEmpty()) {
+                            scrollStates.visibility = View.VISIBLE
                             layoutEmpty.visibility = View.VISIBLE
+                            rvWaitingList.visibility = View.GONE
                         } else {
-                            renderItems(res.data)
+                            scrollStates.visibility = View.GONE
+                            rvWaitingList.visibility = View.VISIBLE
+                            waitingAdapter.submitList(res.data)
                         }
                     }
                     is ApiResult.Error -> {
                         tvError.text = res.message
+                        scrollStates.visibility = View.VISIBLE
                         layoutError.visibility = View.VISIBLE
+                        rvWaitingList.visibility = View.GONE
                     }
                 }
             }
         )
-    }
-
-    private fun renderItems(items: List<WaitingListItem>) {
-        container.removeAllViews()
-        for ((idx, item) in items.withIndex()) {
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (idx > 0) topMargin = UiKit.dp(this@WaitingListActivity, 12)
-                }
-                radius = UiKit.dp(this@WaitingListActivity, 16).toFloat()
-                cardElevation = UiKit.dp(this@WaitingListActivity, 2).toFloat()
-                setCardBackgroundColor(ContextCompat.getColor(this@WaitingListActivity, R.color.white))
-                strokeWidth = UiKit.dp(this@WaitingListActivity, 1)
-                strokeColor = ContextCompat.getColor(
-                    this@WaitingListActivity,
-                    if (item.isOffered) R.color.bijo_200 else R.color.card_stroke
-                )
-            }
-
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@WaitingListActivity, 16)
-                setPadding(p, p, p, p)
-            }
-
-            val badgeBg = when (item.status.lowercase()) {
-                "ditawarkan", "dikonfirmasi" -> R.drawable.bg_status_available_pill
-                "menunggu" -> R.drawable.bg_status_booking_pill
-                else -> R.drawable.bg_status_unavailable_pill
-            }
-            val badgeColor = when (item.status.lowercase()) {
-                "ditawarkan", "dikonfirmasi" -> R.color.brand_800
-                "menunggu" -> R.color.warning_text
-                else -> R.color.danger_800
-            }
-
-            box.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    UiKit.dp(this@WaitingListActivity, 24)
-                )
-                setBackgroundResource(badgeBg)
-                gravity = Gravity.CENTER
-                setPadding(UiKit.dp(this@WaitingListActivity, 10), 0, UiKit.dp(this@WaitingListActivity, 10), 0)
-                text = FormatUtils.waitingStatusLabel(item.status)
-                textSize = 11f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@WaitingListActivity, badgeColor))
-            })
-
-            box.addView(TextView(this).apply {
-                text = item.propertyName
-                textSize = 17f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.heading_text))
-                setPadding(0, UiKit.dp(this@WaitingListActivity, 8), 0, 0)
-            })
-
-            box.addView(TextView(this).apply {
-                val suffix = if (item.isRuko) "/ tahun" else "/ bulan"
-                text = "${FormatUtils.rupiah(item.propertyPrice)} $suffix • Terdaftar ${FormatUtils.formatDateTime(item.createdAt)}"
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.body_text))
-                setPadding(0, UiKit.dp(this@WaitingListActivity, 3), 0, 0)
-            })
-
-            if (item.isOffered) {
-                box.addView(TextView(this).apply {
-                    setBackgroundResource(R.drawable.bg_avail_card)
-                    val pad = UiKit.dp(this@WaitingListActivity, 10)
-                    setPadding(pad, pad, pad, pad)
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = UiKit.dp(this@WaitingListActivity, 10) }
-                    text = "Giliran Anda aktif! Konfirmasi sebelum ${FormatUtils.formatDateTime(item.confirmationDeadlineAt)} agar tidak dialihkan ke antrean berikutnya."
-                    textSize = 12f
-                    setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.brand_800))
-                })
-
-                val btnConfirmOffer = TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        UiKit.dp(this@WaitingListActivity, 46)
-                    ).apply { topMargin = UiKit.dp(this@WaitingListActivity, 12) }
-                    setBackgroundResource(R.drawable.bg_btn_booking)
-                    gravity = Gravity.CENTER
-                    text = "Booking Sekarang (Ambil Tawaran)"
-                    textSize = 13.5f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.white))
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        promptStartDateAndConfirmOffer(item)
-                    }
-                }
-                box.addView(btnConfirmOffer)
-            }
-
-            val actionRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                weightSum = if (item.canCancel) 2f else 1f
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = UiKit.dp(this@WaitingListActivity, 10) }
-            }
-
-            actionRow.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, UiKit.dp(this@WaitingListActivity, 44), 1f).apply {
-                    if (item.canCancel) marginEnd = UiKit.dp(this@WaitingListActivity, 6)
-                }
-                setBackgroundResource(R.drawable.bg_btn_outlined_brand)
-                gravity = Gravity.CENTER
-                text = "Lihat Properti"
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.brand_800))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (item.propertyId.isNotBlank()) {
-                        startActivity(PropertyDetailActivity.createIntent(this@WaitingListActivity, item.propertyId))
-                    }
-                }
-            })
-
-            if (item.canCancel) {
-                actionRow.addView(TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, UiKit.dp(this@WaitingListActivity, 44), 1f).apply {
-                        marginStart = UiKit.dp(this@WaitingListActivity, 6)
-                    }
-                    setBackgroundResource(R.drawable.bg_btn_logout)
-                    gravity = Gravity.CENTER
-                    text = "Batalkan Antrean"
-                    textSize = 12.5f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@WaitingListActivity, R.color.danger_700))
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        confirmCancelWaiting(item)
-                    }
-                })
-            }
-
-            box.addView(actionRow)
-            card.addView(box)
-            container.addView(card)
-        }
     }
 
     private fun promptStartDateAndConfirmOffer(item: WaitingListItem) {

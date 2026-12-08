@@ -390,12 +390,24 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/containerDetailReviewsPreview"
+                <TextView
+                    android:id="@+id/tvDetailReviewsEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:orientation="vertical" />
+                    android:paddingVertical="4dp"
+                    android:text="Belum ada ulasan dari penyewa sebelumnya untuk properti ini."
+                    android:textColor="@color/body_text"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvDetailReviewsPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

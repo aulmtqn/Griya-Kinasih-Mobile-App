@@ -377,12 +377,13 @@
                     android:textSize="13sp"
                     android:visibility="gone" />
 
-                <LinearLayout
-                    android:id="@+id/containerFeaturedProperties"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvFeaturedProperties"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
             </LinearLayout>
 
             <LinearLayout
@@ -515,19 +516,14 @@
                     android:textColor="@color/body_text"
                     android:textSize="12sp" />
 
-                <HorizontalScrollView
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvHomeGalleries"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/containerHomeGalleries"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
             </LinearLayout>
 
             <LinearLayout

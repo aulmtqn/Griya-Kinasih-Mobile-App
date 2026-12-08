@@ -198,142 +198,160 @@
             android:background="@color/card_stroke" />
     </LinearLayout>
 
-    <ScrollView
-        android:id="@+id/scrollPropertiesContent"
+    <LinearLayout
+        android:id="@+id/contentPropertiesContainer"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
+        android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@id/bottomNavigationContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/headerProperties">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvPropertiesResultCount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:paddingHorizontal="18dp"
             android:paddingTop="14dp"
-            android:paddingBottom="28dp">
+            android:paddingBottom="10dp"
+            android:text="Menampilkan properti..."
+            android:textColor="@color/body_text"
+            android:textSize="12sp" />
 
-            <TextView
-                android:id="@+id/tvPropertiesResultCount"
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ScrollView
+                android:id="@+id/scrollPropsStates"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                android:text="Menampilkan properti..."
-                android:textColor="@color/body_text"
-                android:textSize="12sp" />
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never">
 
-            <LinearLayout
-                android:id="@+id/layoutPropsLoading"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="36dp"
-                android:visibility="visible">
-
-                <ProgressBar
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:indeterminateTint="@color/brand_800" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Memuat katalog properti..."
-                    android:textColor="@color/body_text"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/layoutPropsError"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_unavail_card"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="18dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/tvPropsErrorMsg"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="Gagal memuat katalog properti."
-                    android:textColor="@color/danger_800"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/btnPropsRetry"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_btn_outlined_brand"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
+                    android:orientation="vertical"
                     android:paddingHorizontal="18dp"
-                    android:text="Coba Lagi"
-                    android:textColor="@color/brand_800"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    android:paddingBottom="28dp">
 
-            <LinearLayout
-                android:id="@+id/layoutPropsEmpty"
+                    <LinearLayout
+                        android:id="@+id/layoutPropsLoading"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingVertical="36dp"
+                        android:visibility="visible">
+
+                        <ProgressBar
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:indeterminateTint="@color/brand_800" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Memuat katalog properti..."
+                            android:textColor="@color/body_text"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutPropsError"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_unavail_card"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="18dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvPropsErrorMsg"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:text="Gagal memuat katalog properti."
+                            android:textColor="@color/danger_800"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/btnPropsRetry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_btn_outlined_brand"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="Coba Lagi"
+                            android:textColor="@color/brand_800"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/layoutPropsEmpty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_avail_card"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="24dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Properti Tidak Ditemukan"
+                            android:textColor="@color/heading_text"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:gravity="center"
+                            android:text="Coba ubah kata kunci pencarian atau pilih kategori Semua."
+                            android:textColor="@color/body_text"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnPropsResetFilter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_btn_outlined_brand"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:text="Reset Filter"
+                            android:textColor="@color/brand_800"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPropertyCatalog"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_avail_card"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="24dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Properti Tidak Ditemukan"
-                    android:textColor="@color/heading_text"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center"
-                    android:text="Coba ubah kata kunci pencarian atau pilih kategori Semua."
-                    android:textColor="@color/body_text"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/btnPropsResetFilter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_btn_outlined_brand"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="18dp"
-                    android:text="Reset Filter"
-                    android:textColor="@color/brand_800"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/containerPropertyCatalog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </ScrollView>
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingHorizontal="18dp"
+                android:paddingBottom="28dp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/bottomNavigationContainer"

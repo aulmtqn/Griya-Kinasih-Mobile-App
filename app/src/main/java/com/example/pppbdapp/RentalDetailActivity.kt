@@ -15,13 +15,15 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.BillAdapter
+import com.example.pppbdapp.adapter.BillRow
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.BillItem
 import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
-import com.example.pppbdapp.network.PublicSettings
 import com.example.pppbdapp.network.RentalItem
-import com.google.android.material.card.MaterialCardView
 
 class RentalDetailActivity : AppCompatActivity() {
 
@@ -51,7 +53,9 @@ class RentalDetailActivity : AppCompatActivity() {
     private lateinit var layoutPendingActions: View
     private lateinit var cardKeyPickup: View
     private lateinit var btnGenerateNextBill: TextView
-    private lateinit var containerBills: LinearLayout
+    private lateinit var tvBillsEmpty: TextView
+    private lateinit var rvBills: RecyclerView
+    private lateinit var billAdapter: BillAdapter
 
     private lateinit var tvReviewLockedNotice: TextView
     private lateinit var layoutReviewSubmitted: View
@@ -84,7 +88,8 @@ class RentalDetailActivity : AppCompatActivity() {
         layoutPendingActions = findViewById(R.id.layoutPendingActions)
         cardKeyPickup = findViewById(R.id.cardKeyPickupInfo)
         btnGenerateNextBill = findViewById(R.id.btnGenerateNextBill)
-        containerBills = findViewById(R.id.containerRentalBills)
+        tvBillsEmpty = findViewById(R.id.tvRentalBillsEmpty)
+        rvBills = findViewById(R.id.rvRentalBills)
 
         tvReviewLockedNotice = findViewById(R.id.tvReviewLockedNotice)
         layoutReviewSubmitted = findViewById(R.id.layoutReviewSubmitted)
@@ -94,6 +99,19 @@ class RentalDetailActivity : AppCompatActivity() {
         containerStarButtons = findViewById(R.id.containerStarButtons)
         etReviewComment = findViewById(R.id.etReviewComment)
         tvReviewFormError = findViewById(R.id.tvReviewFormError)
+
+        billAdapter = BillAdapter(
+            onOpenInvoice = { paymentId ->
+                startActivity(InvoiceActivity.createIntent(this, paymentId))
+            },
+            onPayBill = { billId, rId ->
+                startActivity(PaymentActivity.createIntent(this, billId, rId))
+            }
+        )
+        rvBills.layoutManager = LinearLayoutManager(this)
+        rvBills.adapter = billAdapter
+        rvBills.isNestedScrollingEnabled = false
+        rvBills.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 10)))
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
 
@@ -301,131 +319,24 @@ class RentalDetailActivity : AppCompatActivity() {
     }
 
     private fun renderBills(r: RentalItem, rentalStatusLower: String) {
-        containerBills.removeAllViews()
         if (r.bills.isEmpty()) {
-            containerBills.addView(TextView(this).apply {
-                text = "Belum ada data tagihan."
-                textSize = 12.5f
-                setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.body_text))
-            })
+            billAdapter.submitList(emptyList())
+            rvBills.visibility = View.GONE
+            tvBillsEmpty.visibility = View.VISIBLE
             return
         }
 
-        for ((idx, bill) in r.bills.withIndex()) {
-            containerBills.addView(buildBillCard(r, bill, idx + 1, rentalStatusLower))
+        tvBillsEmpty.visibility = View.GONE
+        rvBills.visibility = View.VISIBLE
+        val rows = r.bills.mapIndexed { idx, bill ->
+            BillRow(
+                rentalId = r.id,
+                bill = bill,
+                periodIndex = idx + 1,
+                rentalStatusLower = rentalStatusLower
+            )
         }
-    }
-
-    private fun buildBillCard(
-        rental: RentalItem,
-        bill: BillItem,
-        periodIndex: Int,
-        rentalStatusLower: String
-    ): MaterialCardView {
-        return MaterialCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                if (periodIndex > 1) topMargin = UiKit.dp(this@RentalDetailActivity, 10)
-            }
-            radius = UiKit.dp(this@RentalDetailActivity, 14).toFloat()
-            cardElevation = UiKit.dp(this@RentalDetailActivity, 1).toFloat()
-            setCardBackgroundColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.white))
-            strokeWidth = UiKit.dp(this@RentalDetailActivity, 1)
-            strokeColor = ContextCompat.getColor(this@RentalDetailActivity, R.color.card_stroke)
-
-            val box = LinearLayout(this@RentalDetailActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@RentalDetailActivity, 14)
-                setPadding(p, p, p, p)
-            }
-
-            val top = LinearLayout(this@RentalDetailActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            top.addView(TextView(this@RentalDetailActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = "Tagihan Periode $periodIndex"
-                textSize = 14.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.heading_text))
-            })
-            top.addView(TextView(this@RentalDetailActivity).apply {
-                val bg = when {
-                    bill.isPaid -> R.drawable.bg_status_available_pill
-                    bill.isPayable -> R.drawable.bg_status_booking_pill
-                    else -> R.drawable.bg_status_unavailable_pill
-                }
-                val col = when {
-                    bill.isPaid -> R.color.brand_800
-                    bill.isPayable -> R.color.warning_text
-                    else -> R.color.danger_800
-                }
-                setBackgroundResource(bg)
-                setPadding(UiKit.dp(this@RentalDetailActivity, 8), UiKit.dp(this@RentalDetailActivity, 3), UiKit.dp(this@RentalDetailActivity, 8), UiKit.dp(this@RentalDetailActivity, 3))
-                text = FormatUtils.billStatusLabel(bill.status)
-                textSize = 10.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@RentalDetailActivity, col))
-            })
-            box.addView(top)
-
-            box.addView(TextView(this@RentalDetailActivity).apply {
-                text = "Periode ${FormatUtils.formatDate(bill.periodStart)} s/d ${FormatUtils.formatDate(bill.periodEnd)}\nJatuh tempo: ${FormatUtils.formatDate(bill.dueDate)} • Nominal: ${FormatUtils.rupiah(bill.amount)}"
-                textSize = 12.5f
-                setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.button_text))
-                setPadding(0, UiKit.dp(this@RentalDetailActivity, 6), 0, 0)
-            })
-
-            val paidPayment = bill.payments.firstOrNull { it.isSuccess }
-            if (paidPayment != null) {
-                box.addView(TextView(this@RentalDetailActivity).apply {
-                    text = "Lunas via ${FormatUtils.paymentMethodLabel(paidPayment.paymentType)} (${paidPayment.transactionId})"
-                    textSize = 11.5f
-                    setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.brand_800))
-                    setPadding(0, UiKit.dp(this@RentalDetailActivity, 4), 0, 0)
-                })
-                box.addView(TextView(this@RentalDetailActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        UiKit.dp(this@RentalDetailActivity, 44)
-                    ).apply { topMargin = UiKit.dp(this@RentalDetailActivity, 10) }
-                    setBackgroundResource(R.drawable.bg_btn_outlined_brand)
-                    gravity = Gravity.CENTER
-                    text = "Cetak / Lihat Bukti Pembayaran"
-                    textSize = 12.5f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.brand_800))
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        startActivity(InvoiceActivity.createIntent(this@RentalDetailActivity, paidPayment.id))
-                    }
-                })
-            } else if (bill.isPayable && rentalStatusLower !in listOf("batal", "dihentikan")) {
-                box.addView(TextView(this@RentalDetailActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        UiKit.dp(this@RentalDetailActivity, 46)
-                    ).apply { topMargin = UiKit.dp(this@RentalDetailActivity, 10) }
-                    setBackgroundResource(R.drawable.bg_btn_booking)
-                    gravity = Gravity.CENTER
-                    text = "Bayar Tagihan Ini"
-                    textSize = 13f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@RentalDetailActivity, R.color.white))
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        startActivity(PaymentActivity.createIntent(this@RentalDetailActivity, bill.id, rental.id))
-                    }
-                })
-            }
-
-            addView(box)
-        }
+        billAdapter.submitList(rows)
     }
 
     private fun bindReviewSection(r: RentalItem, statusLower: String) {

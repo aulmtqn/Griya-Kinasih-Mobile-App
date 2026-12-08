@@ -6,15 +6,14 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
+import okhttp3.Request
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 object ImageLoader {
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val executor = Executors.newFixedThreadPool(4)
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val executor by lazy { Executors.newFixedThreadPool(4) }
     private val memoryCache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
@@ -46,6 +45,8 @@ object ImageLoader {
 
         if (placeholderResId != 0) {
             imageView.setImageResource(placeholderResId)
+        } else {
+            imageView.setImageDrawable(null)
         }
 
         val cacheDir = File(imageView.context.cacheDir, "gk_img_cache").apply { mkdirs() }
@@ -57,19 +58,19 @@ object ImageLoader {
                     bmp = decodeSampled(diskFile.readBytes(), 1080)
                 }
                 if (bmp == null) {
-                    val conn = (URL(resolvedUrl).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 7000
-                        readTimeout = 9000
-                        instanceFollowRedirects = true
-                    }
-                    if (conn.responseCode in 200..299) {
-                        val bytes = conn.inputStream.use { it.readBytes() }
-                        if (bytes.isNotEmpty()) {
-                            diskFile.writeBytes(bytes)
-                            bmp = decodeSampled(bytes, 1080)
+                    val request = Request.Builder()
+                        .url(resolvedUrl)
+                        .get()
+                        .build()
+                    ApiClient.imageClient.newCall(request).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val bytes = response.body?.bytes() ?: ByteArray(0)
+                            if (bytes.isNotEmpty()) {
+                                diskFile.writeBytes(bytes)
+                                bmp = decodeSampled(bytes, 1080)
+                            }
                         }
                     }
-                    conn.disconnect()
                 }
                 if (bmp != null) {
                     memoryCache.put(resolvedUrl, bmp)

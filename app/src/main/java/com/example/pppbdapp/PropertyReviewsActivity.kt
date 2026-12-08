@@ -12,11 +12,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.ReviewAdapter
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
-import com.example.pppbdapp.network.ReviewItem
-import com.google.android.material.card.MaterialCardView
 
 class PropertyReviewsActivity : AppCompatActivity() {
 
@@ -37,7 +38,8 @@ class PropertyReviewsActivity : AppCompatActivity() {
     private lateinit var pbLoading: ProgressBar
     private lateinit var tvEmpty: TextView
     private lateinit var containerChips: LinearLayout
-    private lateinit var containerList: LinearLayout
+    private lateinit var rvReviews: RecyclerView
+    private lateinit var reviewAdapter: ReviewAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +59,12 @@ class PropertyReviewsActivity : AppCompatActivity() {
         pbLoading = findViewById(R.id.pbReviewsLoading)
         tvEmpty = findViewById(R.id.tvReviewsEmpty)
         containerChips = findViewById(R.id.containerRatingFilterChips)
-        containerList = findViewById(R.id.containerReviewsList)
+        rvReviews = findViewById(R.id.rvPropertyReviews)
+
+        reviewAdapter = ReviewAdapter(compact = false)
+        rvReviews.layoutManager = LinearLayoutManager(this)
+        rvReviews.adapter = reviewAdapter
+        rvReviews.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 10)))
 
         renderRatingChips()
         loadReviews()
@@ -112,7 +119,8 @@ class PropertyReviewsActivity : AppCompatActivity() {
     private fun loadReviews() {
         pbLoading.visibility = View.VISIBLE
         tvEmpty.visibility = View.GONE
-        containerList.removeAllViews()
+        rvReviews.visibility = View.GONE
+        reviewAdapter.submitList(emptyList())
 
         GriyaApi.runAsync(
             activity = this,
@@ -125,64 +133,20 @@ class PropertyReviewsActivity : AppCompatActivity() {
                         if (res.data.isEmpty()) {
                             tvEmpty.text = "Belum ada ulasan untuk pilihan rating ini."
                             tvEmpty.visibility = View.VISIBLE
+                            rvReviews.visibility = View.GONE
                         } else {
-                            renderList(res.data)
+                            tvEmpty.visibility = View.GONE
+                            rvReviews.visibility = View.VISIBLE
+                            reviewAdapter.submitList(res.data)
                         }
                     }
                     is ApiResult.Error -> {
                         tvEmpty.text = res.message
                         tvEmpty.visibility = View.VISIBLE
+                        rvReviews.visibility = View.GONE
                     }
                 }
             }
         )
-    }
-
-    private fun renderList(items: List<ReviewItem>) {
-        containerList.removeAllViews()
-        for ((idx, rev) in items.withIndex()) {
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (idx > 0) topMargin = UiKit.dp(this@PropertyReviewsActivity, 10)
-                }
-                radius = UiKit.dp(this@PropertyReviewsActivity, 14).toFloat()
-                cardElevation = UiKit.dp(this@PropertyReviewsActivity, 1).toFloat()
-                setCardBackgroundColor(ContextCompat.getColor(this@PropertyReviewsActivity, R.color.white))
-                strokeWidth = UiKit.dp(this@PropertyReviewsActivity, 1)
-                strokeColor = ContextCompat.getColor(this@PropertyReviewsActivity, R.color.card_stroke)
-            }
-
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@PropertyReviewsActivity, 14)
-                setPadding(p, p, p, p)
-            }
-
-            box.addView(TextView(this).apply {
-                text = "${rev.userName}  •  ${FormatUtils.starsText(rev.rating)}"
-                textSize = 13.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@PropertyReviewsActivity, R.color.heading_text))
-            })
-
-            box.addView(TextView(this).apply {
-                text = rev.comment
-                textSize = 13f
-                setTextColor(ContextCompat.getColor(this@PropertyReviewsActivity, R.color.button_text))
-                setPadding(0, UiKit.dp(this@PropertyReviewsActivity, 6), 0, UiKit.dp(this@PropertyReviewsActivity, 6))
-            })
-
-            box.addView(TextView(this).apply {
-                text = FormatUtils.formatDate(rev.createdAt)
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(this@PropertyReviewsActivity, R.color.body_text))
-            })
-
-            card.addView(box)
-            containerList.addView(card)
-        }
     }
 }

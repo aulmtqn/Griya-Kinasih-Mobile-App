@@ -272,12 +272,23 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/containerRentalBills"
+                <TextView
+                    android:id="@+id/tvRentalBillsEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:text="Belum ada data tagihan."
+                    android:textColor="@color/body_text"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvRentalBills"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:nestedScrollingEnabled="false"
+                    android:overScrollMode="never" />
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardReviewSection"

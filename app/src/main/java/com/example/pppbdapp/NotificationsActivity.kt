@@ -1,9 +1,7 @@
 package com.example.pppbdapp
 
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -11,11 +9,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.NotificationAdapter
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
-import com.example.pppbdapp.network.NotificationItem
-import com.google.android.material.card.MaterialCardView
 
 class NotificationsActivity : AppCompatActivity() {
 
@@ -23,10 +22,12 @@ class NotificationsActivity : AppCompatActivity() {
     private lateinit var pbLoading: ProgressBar
     private lateinit var chipAll: TextView
     private lateinit var chipUnread: TextView
+    private lateinit var scrollStates: View
     private lateinit var layoutError: View
     private lateinit var tvError: TextView
     private lateinit var layoutEmpty: View
-    private lateinit var container: LinearLayout
+    private lateinit var rvNotifications: RecyclerView
+    private lateinit var notificationAdapter: NotificationAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,10 +47,28 @@ class NotificationsActivity : AppCompatActivity() {
         pbLoading = findViewById(R.id.pbNotifLoading)
         chipAll = findViewById(R.id.chipNotifAll)
         chipUnread = findViewById(R.id.chipNotifUnread)
+        scrollStates = findViewById(R.id.scrollNotifStates)
         layoutError = findViewById(R.id.layoutNotifError)
         tvError = findViewById(R.id.tvNotifError)
         layoutEmpty = findViewById(R.id.layoutNotifEmpty)
-        container = findViewById(R.id.containerNotifications)
+        rvNotifications = findViewById(R.id.rvNotifications)
+
+        notificationAdapter = NotificationAdapter { item ->
+            if (!item.isRead) {
+                GriyaApi.runAsync(
+                    activity = this,
+                    context = this,
+                    block = { ctx -> GriyaApi.markNotificationReadSync(ctx, item.id) },
+                    onComplete = { loadNotifications() }
+                )
+            }
+            if (!item.rentalId.isNullOrBlank()) {
+                startActivity(RentalDetailActivity.createIntent(this, item.rentalId))
+            }
+        }
+        rvNotifications.layoutManager = LinearLayoutManager(this)
+        rvNotifications.adapter = notificationAdapter
+        rvNotifications.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 10)))
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
 
@@ -112,9 +131,11 @@ class NotificationsActivity : AppCompatActivity() {
 
     private fun loadNotifications() {
         pbLoading.visibility = View.VISIBLE
+        scrollStates.visibility = View.GONE
         layoutError.visibility = View.GONE
         layoutEmpty.visibility = View.GONE
-        container.removeAllViews()
+        rvNotifications.visibility = View.GONE
+        notificationAdapter.submitList(emptyList())
 
         GriyaApi.runAsync(
             activity = this,
@@ -125,106 +146,23 @@ class NotificationsActivity : AppCompatActivity() {
                 when (res) {
                     is ApiResult.Success -> {
                         if (res.data.isEmpty()) {
+                            scrollStates.visibility = View.VISIBLE
                             layoutEmpty.visibility = View.VISIBLE
+                            rvNotifications.visibility = View.GONE
                         } else {
-                            renderItems(res.data)
+                            scrollStates.visibility = View.GONE
+                            rvNotifications.visibility = View.VISIBLE
+                            notificationAdapter.submitList(res.data)
                         }
                     }
                     is ApiResult.Error -> {
                         tvError.text = res.message
+                        scrollStates.visibility = View.VISIBLE
                         layoutError.visibility = View.VISIBLE
+                        rvNotifications.visibility = View.GONE
                     }
                 }
             }
         )
-    }
-
-    private fun renderItems(items: List<NotificationItem>) {
-        container.removeAllViews()
-        for ((idx, item) in items.withIndex()) {
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (idx > 0) topMargin = UiKit.dp(this@NotificationsActivity, 10)
-                }
-                radius = UiKit.dp(this@NotificationsActivity, 14).toFloat()
-                cardElevation = UiKit.dp(this@NotificationsActivity, if (item.isRead) 1 else 2).toFloat()
-                setCardBackgroundColor(
-                    ContextCompat.getColor(
-                        this@NotificationsActivity,
-                        if (item.isRead) R.color.white else R.color.brand_50
-                    )
-                )
-                strokeWidth = UiKit.dp(this@NotificationsActivity, 1)
-                strokeColor = ContextCompat.getColor(
-                    this@NotificationsActivity,
-                    if (item.isRead) R.color.card_stroke else R.color.bijo_200
-                )
-                isClickable = true
-                isFocusable = true
-            }
-
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@NotificationsActivity, 14)
-                setPadding(p, p, p, p)
-            }
-
-            val topRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            topRow.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                text = item.title
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@NotificationsActivity, R.color.heading_text))
-            })
-
-            if (!item.isRead) {
-                topRow.addView(TextView(this).apply {
-                    setBackgroundResource(R.drawable.bg_status_available_pill)
-                    setPadding(UiKit.dp(this@NotificationsActivity, 8), UiKit.dp(this@NotificationsActivity, 2), UiKit.dp(this@NotificationsActivity, 8), UiKit.dp(this@NotificationsActivity, 2))
-                    text = "Baru"
-                    textSize = 10f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@NotificationsActivity, R.color.brand_800))
-                })
-            }
-            box.addView(topRow)
-
-            box.addView(TextView(this).apply {
-                text = item.message
-                textSize = 12.5f
-                setTextColor(ContextCompat.getColor(this@NotificationsActivity, R.color.button_text))
-                setPadding(0, UiKit.dp(this@NotificationsActivity, 6), 0, UiKit.dp(this@NotificationsActivity, 8))
-            })
-
-            box.addView(TextView(this).apply {
-                text = FormatUtils.formatDateTime(item.createdAt)
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(this@NotificationsActivity, R.color.body_text))
-            })
-
-            card.addView(box)
-            card.setOnClickListener {
-                if (!item.isRead) {
-                    GriyaApi.runAsync(
-                        activity = this,
-                        context = this,
-                        block = { ctx -> GriyaApi.markNotificationReadSync(ctx, item.id) },
-                        onComplete = { loadNotifications() }
-                    )
-                }
-                if (!item.rentalId.isNullOrBlank()) {
-                    startActivity(RentalDetailActivity.createIntent(this, item.rentalId))
-                }
-            }
-            container.addView(card)
-        }
     }
 }

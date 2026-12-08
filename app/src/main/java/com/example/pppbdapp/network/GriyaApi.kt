@@ -7,15 +7,18 @@ import android.os.Handler
 import android.os.Looper
 import com.example.pppbdapp.BuildConfig
 import com.example.pppbdapp.GoogleAuthManager
+import com.google.gson.JsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.DataOutputStream
+import retrofit2.Call
+import retrofit2.Response
 import java.io.File
-import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URL
-import java.net.URLEncoder
-import java.util.UUID
 import java.util.concurrent.Executors
 
 sealed class ApiResult<out T> {
@@ -32,8 +35,8 @@ object GriyaApi {
     private const val KEY_CUSTOM_BASE_URL = "custom_base_url"
     private const val KEY_RESOLVED_BASE_URL = "resolved_base_url"
 
-    private val executor = Executors.newFixedThreadPool(4)
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor by lazy { Executors.newFixedThreadPool(4) }
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     fun isEmulator(): Boolean {
         return (Build.FINGERPRINT.startsWith("generic")
@@ -116,15 +119,9 @@ object GriyaApi {
     fun probeBaseUrlSync(base: String): Boolean {
         return try {
             val clean = base.trim().trimEnd('/')
-            val conn = (URL("$clean/api/settings").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 1400
-                readTimeout = 2000
-                setRequestProperty("Accept", "application/json")
-            }
-            val ok = conn.responseCode in 200..299
-            conn.disconnect()
-            ok
+            if (clean.isBlank()) return false
+            val response = ApiClient.getProbeService(clean).getPublicSettings().execute()
+            response.isSuccessful
         } catch (_: Exception) {
             false
         }
@@ -182,124 +179,101 @@ object GriyaApi {
         }
     }
 
-    private fun requestJsonSync(
+    private fun cleanQuery(vararg pairs: Pair<String, String?>): Map<String, String> {
+        val map = LinkedHashMap<String, String>()
+        for ((k, v) in pairs) {
+            if (!v.isNullOrBlank()) {
+                map[k] = v
+            }
+        }
+        return map
+    }
+
+    private fun bearerHeader(token: String): String? {
+        val trimmed = token.trim()
+        return if (trimmed.isNotBlank()) "Bearer $trimmed" else null
+    }
+
+    internal fun parseJsonResponse(response: Response<JsonObject>): ApiResult<JSONObject> {
+        val code = response.code()
+        val rawText = if (response.isSuccessful) {
+            response.body()?.toString().orEmpty()
+        } else {
+            response.errorBody()?.string().orEmpty()
+        }
+        val json = try {
+            if (rawText.isNotBlank()) JSONObject(rawText) else JSONObject()
+        } catch (_: Exception) {
+            JSONObject()
+        }
+
+        return if (response.isSuccessful && json.optBoolean("success", true)) {
+            ApiResult.Success(json, json.optCleanString("message"))
+        } else {
+            val errMap = mutableMapOf<String, String>()
+            val errorsObj = json.optJSONObject("errors")
+            if (errorsObj != null) {
+                val keys = errorsObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val arr = errorsObj.optJSONArray(k)
+                    val firstMsg = arr?.optString(0).orEmpty().ifBlank { errorsObj.optCleanString(k) }
+                    if (firstMsg.isNotBlank()) {
+                        errMap[k] = firstMsg
+                    }
+                }
+            }
+            val msg = json.optCleanString("message").ifBlank {
+                errMap.values.firstOrNull() ?: "Permintaan gagal diproses (HTTP $code)."
+            }
+            ApiResult.Error(code, msg, errMap)
+        }
+    }
+
+    private fun executeRetrofitJson(
         context: Context,
-        method: String,
-        path: String,
-        query: Map<String, String?> = emptyMap(),
-        jsonBody: JSONObject? = null,
-        requireAuth: Boolean = false
+        requireAuth: Boolean = false,
+        useTransferClient: Boolean = false,
+        networkErrorMessage: ((String, Exception) -> String)? = null,
+        callFactory: (service: GriyaApiService, authHeader: String?) -> Call<JsonObject>
     ): ApiResult<JSONObject> {
-        var baseUrl = getBaseUrl(context)
-        val firstAttempt = executeHttpJson(context, baseUrl, method, path, query, jsonBody, requireAuth)
+        val token = GoogleAuthManager.getApiToken(context)
+        val authHeader = bearerHeader(token)
+        if (requireAuth && authHeader == null) {
+            return ApiResult.Error(401, "Sesi login tidak ditemukan. Silakan masuk terlebih dahulu.")
+        }
+
+        fun attempt(baseUrl: String): ApiResult<JSONObject> {
+            return try {
+                val service = if (useTransferClient) {
+                    ApiClient.getTransferService(baseUrl)
+                } else {
+                    ApiClient.getService(baseUrl)
+                }
+                val response = callFactory(service, authHeader).execute()
+                if (response.code() == 401 && requireAuth) {
+                    GoogleAuthManager.clearLocalOnly(context)
+                }
+                parseJsonResponse(response)
+            } catch (e: Exception) {
+                val msg = networkErrorMessage?.invoke(baseUrl, e)
+                    ?: "Tidak dapat terhubung ke server Griya Kinasih ($baseUrl). Pastikan backend Laravel aktif."
+                ApiResult.Error(0, msg)
+            }
+        }
+
+        val initialBaseUrl = getBaseUrl(context)
+        val firstAttempt = attempt(initialBaseUrl)
         if (firstAttempt is ApiResult.Error && firstAttempt.code == 0 && getCustomBaseUrl(context).isBlank()) {
             val discovered = resolveReachableBaseUrlSync(context)
-            if (discovered != baseUrl) {
-                baseUrl = discovered
-                return executeHttpJson(context, baseUrl, method, path, query, jsonBody, requireAuth)
+            if (discovered != initialBaseUrl) {
+                return attempt(discovered)
             }
         }
         return firstAttempt
     }
 
-    private fun executeHttpJson(
-        context: Context,
-        baseUrl: String,
-        method: String,
-        path: String,
-        query: Map<String, String?>,
-        jsonBody: JSONObject?,
-        requireAuth: Boolean
-    ): ApiResult<JSONObject> {
-        val token = GoogleAuthManager.getApiToken(context)
-        if (requireAuth && token.isBlank()) {
-            return ApiResult.Error(401, "Sesi login tidak ditemukan. Silakan masuk terlebih dahulu.")
-        }
-
-        val qs = query.entries
-            .filter { !it.value.isNullOrBlank() }
-            .joinToString("&") { (k, v) ->
-                "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v!!, "UTF-8")}"
-            }
-        val fullUrl = buildString {
-            append(baseUrl.trimEnd('/'))
-            append(if (path.startsWith("/")) path else "/$path")
-            if (qs.isNotEmpty()) {
-                append(if (path.contains("?")) "&" else "?")
-                append(qs)
-            }
-        }
-
-        var conn: HttpURLConnection? = null
-        return try {
-            val upperMethod = method.uppercase()
-            conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 9000
-                readTimeout = 12000
-                setRequestProperty("Accept", "application/json")
-                if (token.isNotBlank()) {
-                    setRequestProperty("Authorization", "Bearer $token")
-                }
-                if (upperMethod == "PATCH") {
-                    requestMethod = "POST"
-                    setRequestProperty("X-HTTP-Method-Override", "PATCH")
-                } else {
-                    requestMethod = upperMethod
-                }
-                if (jsonBody != null || upperMethod == "POST" || upperMethod == "PATCH") {
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                }
-            }
-
-            if (jsonBody != null || method.uppercase() in listOf("POST", "PATCH")) {
-                val payload = (jsonBody?.toString() ?: "{}").toByteArray(Charsets.UTF_8)
-                conn.outputStream.use { it.write(payload) }
-            }
-
-            val code = conn.responseCode
-            val rawText = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
-
-            if (code == 401 && requireAuth) {
-                GoogleAuthManager.clearLocalOnly(context)
-            }
-
-            val json = if (rawText.isNotBlank()) JSONObject(rawText) else JSONObject()
-            if (code in 200..299 && json.optBoolean("success", true)) {
-                ApiResult.Success(json, json.optCleanString("message"))
-            } else {
-                val errMap = mutableMapOf<String, String>()
-                val errorsObj = json.optJSONObject("errors")
-                if (errorsObj != null) {
-                    val keys = errorsObj.keys()
-                    while (keys.hasNext()) {
-                        val k = keys.next()
-                        val arr = errorsObj.optJSONArray(k)
-                        val firstMsg = arr?.optString(0).orEmpty().ifBlank { errorsObj.optCleanString(k) }
-                        if (firstMsg.isNotBlank()) {
-                            errMap[k] = firstMsg
-                        }
-                    }
-                }
-                val msg = json.optCleanString("message").ifBlank {
-                    errMap.values.firstOrNull() ?: "Permintaan gagal diproses (HTTP $code)."
-                }
-                ApiResult.Error(code, msg, errMap)
-            }
-        } catch (e: Exception) {
-            ApiResult.Error(
-                0,
-                "Tidak dapat terhubung ke server Griya Kinasih ($baseUrl). Pastikan backend Laravel aktif."
-            )
-        } finally {
-            conn?.disconnect()
-        }
-    }
-
-    private fun extractListArray(root: JSONObject): JSONArray {
+    internal fun extractListArray(root: JSONObject): JSONArray {
         val dataNode = root.opt("data")
         return when (dataNode) {
             is JSONArray -> dataNode
@@ -309,8 +283,11 @@ object GriyaApi {
     }
 
     fun loginWithGoogleSync(context: Context, idToken: String): ApiResult<AuthPayload> {
-        val body = JSONObject().put("token", idToken)
-        return when (val res = requestJsonSync(context, "POST", "/api/auth/google", jsonBody = body)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, _ ->
+                service.loginWithGoogle(GoogleLoginRequest(token = idToken))
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 val userObj = data.optJSONObject("user") ?: JSONObject()
@@ -327,14 +304,22 @@ object GriyaApi {
     }
 
     fun logoutSync(context: Context): ApiResult<Boolean> {
-        return when (val res = requestJsonSync(context, "POST", "/api/logout", requireAuth = false)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.logout(auth)
+            }
+        ) {
             is ApiResult.Success -> ApiResult.Success(true, res.message)
             is ApiResult.Error -> ApiResult.Success(true)
         }
     }
 
     fun getProfileSync(context: Context): ApiResult<UserProfile> {
-        return when (val res = requestJsonSync(context, "GET", "/api/profile", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getProfile(auth!!)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 val user = UserProfile.fromJson(data)
@@ -347,8 +332,11 @@ object GriyaApi {
 
     fun updateProfileSync(context: Context, name: String, avatarFile: File? = null): ApiResult<UserProfile> {
         if (avatarFile == null) {
-            val body = JSONObject().put("name", name.trim())
-            return when (val res = requestJsonSync(context, "PATCH", "/api/profile", jsonBody = body, requireAuth = true)) {
+            return when (
+                val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                    service.updateProfile(auth!!, UpdateProfileRequest(name = name.trim()))
+                }
+            ) {
                 is ApiResult.Success -> {
                     val user = UserProfile.fromJson(res.data.optJSONObject("data") ?: JSONObject())
                     GoogleAuthManager.updateCachedUser(context, user)
@@ -358,70 +346,46 @@ object GriyaApi {
             }
         }
 
-        val token = GoogleAuthManager.getApiToken(context)
-        if (token.isBlank()) {
-            return ApiResult.Error(401, "Sesi login tidak ditemukan.")
+        val ext = avatarFile.extension.lowercase()
+        val mime = when (ext) {
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            else -> "image/jpeg"
         }
-        val baseUrl = getBaseUrl(context)
-        val boundary = "----GriyaKinasihBoundary${UUID.randomUUID()}"
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL("$baseUrl/api/profile").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                doOutput = true
-                connectTimeout = 12000
-                readTimeout = 15000
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("Authorization", "Bearer $token")
-                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            }
-            DataOutputStream(conn.outputStream).use { out ->
-                fun writeField(fieldName: String, value: String) {
-                    out.writeBytes("--$boundary\r\n")
-                    out.writeBytes("Content-Disposition: form-data; name=\"$fieldName\"\r\n\r\n")
-                    out.write(value.toByteArray(Charsets.UTF_8))
-                    out.writeBytes("\r\n")
-                }
-                writeField("_method", "PATCH")
-                writeField("name", name.trim())
+        val textPlain = "text/plain".toMediaType()
+        val methodPart = "PATCH".toRequestBody(textPlain)
+        val namePart = name.trim().toRequestBody(textPlain)
+        val avatarPart = MultipartBody.Part.createFormData(
+            "avatar",
+            avatarFile.name,
+            avatarFile.asRequestBody(mime.toMediaType())
+        )
 
-                val ext = avatarFile.extension.lowercase()
-                val mime = when (ext) {
-                    "png" -> "image/png"
-                    "webp" -> "image/webp"
-                    else -> "image/jpeg"
-                }
-                out.writeBytes("--$boundary\r\n")
-                out.writeBytes("Content-Disposition: form-data; name=\"avatar\"; filename=\"${avatarFile.name}\"\r\n")
-                out.writeBytes("Content-Type: $mime\r\n\r\n")
-                out.write(avatarFile.readBytes())
-                out.writeBytes("\r\n")
-                out.writeBytes("--$boundary--\r\n")
-                out.flush()
+        return when (
+            val res = executeRetrofitJson(
+                context = context,
+                requireAuth = true,
+                useTransferClient = true,
+                networkErrorMessage = { _, e -> "Gagal mengunggah foto profil: ${e.localizedMessage}" }
+            ) { service, auth ->
+                service.updateProfileMultipart(auth!!, methodPart, namePart, avatarPart)
             }
-
-            val code = conn.responseCode
-            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
-            val json = if (raw.isNotBlank()) JSONObject(raw) else JSONObject()
-            if (code in 200..299 && json.optBoolean("success", true)) {
-                val user = UserProfile.fromJson(json.optJSONObject("data") ?: JSONObject())
+        ) {
+            is ApiResult.Success -> {
+                val user = UserProfile.fromJson(res.data.optJSONObject("data") ?: JSONObject())
                 GoogleAuthManager.updateCachedUser(context, user)
-                ApiResult.Success(user, json.optCleanString("message"))
-            } else {
-                ApiResult.Error(code, json.optCleanString("message").ifBlank { "Gagal memperbarui profil." })
+                ApiResult.Success(user, res.message)
             }
-        } catch (e: Exception) {
-            ApiResult.Error(0, "Gagal mengunggah foto profil: ${e.localizedMessage}")
-        } finally {
-            conn?.disconnect()
+            is ApiResult.Error -> res
         }
     }
 
     fun getWhatsAppStatusSync(context: Context): ApiResult<WhatsAppVerificationSession?> {
-        return when (val res = requestJsonSync(context, "GET", "/api/whatsapp-verification/status", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getWhatsAppStatus(auth!!)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 data.optJSONObject("user")?.let {
@@ -443,10 +407,12 @@ object GriyaApi {
         name: String,
         phoneNumber: String
     ): ApiResult<WhatsAppVerificationSession> {
-        val body = JSONObject()
-            .put("name", name.trim())
-            .put("phone_number", phoneNumber.trim())
-        return when (val res = requestJsonSync(context, "POST", "/api/whatsapp-verification/start", jsonBody = body, requireAuth = true)) {
+        val body = StartWhatsAppRequest(name = name.trim(), phoneNumber = phoneNumber.trim())
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.startWhatsAppVerification(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 val session = WhatsAppVerificationSession.fromJson(data)
@@ -461,10 +427,12 @@ object GriyaApi {
         context: Context,
         verificationId: String?
     ): ApiResult<WhatsAppVerificationSession> {
-        val body = JSONObject().apply {
-            if (!verificationId.isNullOrBlank()) put("verification_id", verificationId)
-        }
-        return when (val res = requestJsonSync(context, "POST", "/api/whatsapp-verification/check", jsonBody = body, requireAuth = true)) {
+        val body = WhatsAppVerificationIdRequest(verificationId = verificationId?.takeIf { it.isNotBlank() })
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.checkWhatsAppVerification(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 val session = WhatsAppVerificationSession.fromJson(data)
@@ -476,10 +444,12 @@ object GriyaApi {
     }
 
     fun cancelWhatsAppVerificationSync(context: Context, verificationId: String?): ApiResult<Boolean> {
-        val body = JSONObject().apply {
-            if (!verificationId.isNullOrBlank()) put("verification_id", verificationId)
-        }
-        return when (val res = requestJsonSync(context, "POST", "/api/whatsapp-verification/cancel", jsonBody = body, requireAuth = true)) {
+        val body = WhatsAppVerificationIdRequest(verificationId = verificationId?.takeIf { it.isNotBlank() })
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.cancelWhatsAppVerification(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> ApiResult.Success(true, res.message)
             is ApiResult.Error -> res
         }
@@ -493,14 +463,18 @@ object GriyaApi {
         sortPrice: String? = null,
         perPage: Int = 50
     ): ApiResult<List<PropertyItem>> {
-        val query = mapOf(
+        val query = cleanQuery(
             "search" to search,
             "type" to type,
             "status" to status,
             "sort_price" to sortPrice,
             "per_page" to perPage.toString()
         )
-        return when (val res = requestJsonSync(context, "GET", "/api/properties", query = query)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.getProperties(auth, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<PropertyItem>()
@@ -514,7 +488,11 @@ object GriyaApi {
     }
 
     fun getPropertyDetailSync(context: Context, propertyId: String): ApiResult<PropertyItem> {
-        return when (val res = requestJsonSync(context, "GET", "/api/properties/$propertyId")) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.getPropertyDetail(auth, propertyId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 if (data.optCleanString("id").isBlank()) {
@@ -535,11 +513,15 @@ object GriyaApi {
         rating: Int? = null,
         perPage: Int = 50
     ): ApiResult<List<ReviewItem>> {
-        val query = mapOf(
+        val query = cleanQuery(
             "rating" to rating?.toString(),
             "per_page" to perPage.toString()
         )
-        return when (val res = requestJsonSync(context, "GET", "/api/properties/$propertyId/reviews", query = query)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.getPropertyReviews(auth, propertyId, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<ReviewItem>()
@@ -553,7 +535,11 @@ object GriyaApi {
     }
 
     fun getGalleriesSync(context: Context): ApiResult<List<GalleryItem>> {
-        return when (val res = requestJsonSync(context, "GET", "/api/galleries", query = mapOf("per_page" to "20"))) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.getGalleries(auth, perPage = 20)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<GalleryItem>()
@@ -567,7 +553,11 @@ object GriyaApi {
     }
 
     fun getPublicSettingsSync(context: Context): ApiResult<PublicSettings> {
-        return when (val res = requestJsonSync(context, "GET", "/api/settings")) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = false) { service, auth ->
+                service.getPublicSettings(auth)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data")
                 val dict = data?.optJSONObject("dictionary")
@@ -578,8 +568,12 @@ object GriyaApi {
     }
 
     fun getRentalsSync(context: Context, status: String? = null): ApiResult<List<RentalItem>> {
-        val query = mapOf("status" to status, "per_page" to "50")
-        return when (val res = requestJsonSync(context, "GET", "/api/rentals", query = query, requireAuth = true)) {
+        val query = cleanQuery("status" to status, "per_page" to "50")
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getRentals(auth!!, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<RentalItem>()
@@ -593,7 +587,11 @@ object GriyaApi {
     }
 
     fun getRentalDetailSync(context: Context, rentalId: String): ApiResult<RentalItem> {
-        return when (val res = requestJsonSync(context, "GET", "/api/rentals/$rentalId", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getRentalDetail(auth!!, rentalId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(RentalItem.fromJson(data), res.message)
@@ -609,12 +607,17 @@ object GriyaApi {
         durationCount: Int,
         agreed: Boolean
     ): ApiResult<RentalItem> {
-        val body = JSONObject()
-            .put("property_id", propertyId)
-            .put("start_date", startDateIso)
-            .put("duration_count", durationCount)
-            .put("agreed", agreed)
-        return when (val res = requestJsonSync(context, "POST", "/api/rentals", jsonBody = body, requireAuth = true)) {
+        val body = CreateRentalRequest(
+            propertyId = propertyId,
+            startDate = startDateIso,
+            durationCount = durationCount,
+            agreed = agreed
+        )
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.createRental(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(RentalItem.fromJson(data), res.message)
@@ -624,7 +627,11 @@ object GriyaApi {
     }
 
     fun cancelRentalSync(context: Context, rentalId: String): ApiResult<RentalItem> {
-        return when (val res = requestJsonSync(context, "PATCH", "/api/rentals/$rentalId/cancel", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.cancelRental(auth!!, rentalId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(RentalItem.fromJson(data), res.message)
@@ -634,7 +641,11 @@ object GriyaApi {
     }
 
     fun generateNextBillSync(context: Context, rentalId: String): ApiResult<BillItem> {
-        return when (val res = requestJsonSync(context, "POST", "/api/rentals/$rentalId/generate-next-bill", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.generateNextBill(auth!!, rentalId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(BillItem.fromJson(data), res.message)
@@ -644,8 +655,12 @@ object GriyaApi {
     }
 
     fun getBillsSync(context: Context, status: String? = null): ApiResult<List<BillItem>> {
-        val query = mapOf("status" to status, "per_page" to "50")
-        return when (val res = requestJsonSync(context, "GET", "/api/bills", query = query, requireAuth = true)) {
+        val query = cleanQuery("status" to status, "per_page" to "50")
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getBills(auth!!, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<BillItem>()
@@ -659,7 +674,11 @@ object GriyaApi {
     }
 
     fun getBillDetailSync(context: Context, billId: String): ApiResult<BillItem> {
-        return when (val res = requestJsonSync(context, "GET", "/api/bills/$billId", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getBillDetail(auth!!, billId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(BillItem.fromJson(data), res.message)
@@ -669,7 +688,11 @@ object GriyaApi {
     }
 
     fun getPaymentsSync(context: Context): ApiResult<List<PaymentItem>> {
-        return when (val res = requestJsonSync(context, "GET", "/api/payments", query = mapOf("per_page" to "50"), requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getPayments(auth!!, perPage = 50)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<PaymentItem>()
@@ -687,10 +710,15 @@ object GriyaApi {
         billId: String,
         preference: String? = null
     ): ApiResult<PaymentItem> {
-        val body = JSONObject().put("bill_id", billId).apply {
-            if (!preference.isNullOrBlank()) put("payment_preference", preference)
-        }
-        return when (val res = requestJsonSync(context, "POST", "/api/payments", jsonBody = body, requireAuth = true)) {
+        val body = CreatePaymentRequest(
+            billId = billId,
+            paymentPreference = preference?.takeIf { it.isNotBlank() }
+        )
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.createPayment(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(PaymentItem.fromJson(data), res.message)
@@ -700,7 +728,11 @@ object GriyaApi {
     }
 
     fun syncPaymentSync(context: Context, paymentId: String): ApiResult<PaymentItem> {
-        return when (val res = requestJsonSync(context, "POST", "/api/payments/$paymentId/sync", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.syncPayment(auth!!, paymentId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(PaymentItem.fromJson(data), res.message)
@@ -715,10 +747,15 @@ object GriyaApi {
         outcome: String,
         paymentType: String? = null
     ): ApiResult<PaymentItem> {
-        val body = JSONObject().put("outcome", outcome).apply {
-            if (!paymentType.isNullOrBlank()) put("payment_type", paymentType)
-        }
-        return when (val res = requestJsonSync(context, "POST", "/api/payments/$paymentId/simulate", jsonBody = body, requireAuth = true)) {
+        val body = SimulatePaymentRequest(
+            outcome = outcome,
+            paymentType = paymentType?.takeIf { it.isNotBlank() }
+        )
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.simulatePayment(auth!!, paymentId, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(PaymentItem.fromJson(data), res.message)
@@ -728,70 +765,79 @@ object GriyaApi {
     }
 
     fun fetchInvoiceHtmlSync(context: Context, paymentId: String): ApiResult<String> {
-        val token = GoogleAuthManager.getApiToken(context)
-        if (token.isBlank()) return ApiResult.Error(401, "Sesi login tidak ditemukan.")
-        val baseUrl = getBaseUrl(context)
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL("$baseUrl/api/payments/$paymentId/invoice").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 9000
-                readTimeout = 12000
-                setRequestProperty("Authorization", "Bearer $token")
-                setRequestProperty("Accept", "text/html,application/json")
+        val authHeader = bearerHeader(GoogleAuthManager.getApiToken(context))
+            ?: return ApiResult.Error(401, "Sesi login tidak ditemukan.")
+
+        fun attempt(baseUrl: String): ApiResult<String> {
+            return try {
+                val response: Response<ResponseBody> =
+                    ApiClient.getService(baseUrl).fetchInvoiceHtml(authHeader, paymentId).execute()
+                if (response.code() == 401) {
+                    GoogleAuthManager.clearLocalOnly(context)
+                }
+                val text = response.body()?.use { it.string() }.orEmpty()
+                if (response.isSuccessful && text.isNotBlank()) {
+                    ApiResult.Success(text)
+                } else {
+                    ApiResult.Error(response.code(), "Gagal memuat pratinjau bukti pembayaran.")
+                }
+            } catch (e: Exception) {
+                ApiResult.Error(0, "Gagal memuat bukti pembayaran: ${e.localizedMessage}")
             }
-            val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-                .orEmpty()
-            if (code in 200..299 && text.isNotBlank()) {
-                ApiResult.Success(text)
-            } else {
-                ApiResult.Error(code, "Gagal memuat pratinjau bukti pembayaran.")
-            }
-        } catch (e: Exception) {
-            ApiResult.Error(0, "Gagal memuat bukti pembayaran: ${e.localizedMessage}")
-        } finally {
-            conn?.disconnect()
         }
+
+        val baseUrl = getBaseUrl(context)
+        val first = attempt(baseUrl)
+        if (first is ApiResult.Error && first.code == 0 && getCustomBaseUrl(context).isBlank()) {
+            val discovered = resolveReachableBaseUrlSync(context)
+            if (discovered != baseUrl) return attempt(discovered)
+        }
+        return first
     }
 
     fun downloadInvoicePdfSync(context: Context, paymentId: String, targetFile: File): ApiResult<File> {
-        val token = GoogleAuthManager.getApiToken(context)
-        if (token.isBlank()) return ApiResult.Error(401, "Sesi login tidak ditemukan.")
-        val baseUrl = getBaseUrl(context)
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL("$baseUrl/api/payments/$paymentId/invoice?format=pdf").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 12000
-                readTimeout = 20000
-                setRequestProperty("Authorization", "Bearer $token")
-                setRequestProperty("Accept", "application/pdf,application/json")
-            }
-            val code = conn.responseCode
-            if (code in 200..299) {
-                val bytes = conn.inputStream.use { it.readBytes() }
-                if (bytes.isEmpty()) {
-                    return ApiResult.Error(500, "Berkas PDF kosong.")
+        val authHeader = bearerHeader(GoogleAuthManager.getApiToken(context))
+            ?: return ApiResult.Error(401, "Sesi login tidak ditemukan.")
+
+        fun attempt(baseUrl: String): ApiResult<File> {
+            return try {
+                val response: Response<ResponseBody> =
+                    ApiClient.getTransferService(baseUrl).downloadInvoicePdf(authHeader, paymentId).execute()
+                if (response.code() == 401) {
+                    GoogleAuthManager.clearLocalOnly(context)
                 }
-                targetFile.parentFile?.mkdirs()
-                targetFile.writeBytes(bytes)
-                ApiResult.Success(targetFile, "Invoice PDF berhasil diunduh.")
-            } else {
-                ApiResult.Error(code, "Gagal mengunduh PDF bukti pembayaran.")
+                if (response.isSuccessful) {
+                    val bytes = response.body()?.use { it.bytes() } ?: ByteArray(0)
+                    if (bytes.isEmpty()) {
+                        return ApiResult.Error(500, "Berkas PDF kosong.")
+                    }
+                    targetFile.parentFile?.mkdirs()
+                    targetFile.writeBytes(bytes)
+                    ApiResult.Success(targetFile, "Invoice PDF berhasil diunduh.")
+                } else {
+                    ApiResult.Error(response.code(), "Gagal mengunduh PDF bukti pembayaran.")
+                }
+            } catch (e: Exception) {
+                ApiResult.Error(0, "Gagal mengunduh PDF: ${e.localizedMessage}")
             }
-        } catch (e: Exception) {
-            ApiResult.Error(0, "Gagal mengunduh PDF: ${e.localizedMessage}")
-        } finally {
-            conn?.disconnect()
         }
+
+        val baseUrl = getBaseUrl(context)
+        val first = attempt(baseUrl)
+        if (first is ApiResult.Error && first.code == 0 && getCustomBaseUrl(context).isBlank()) {
+            val discovered = resolveReachableBaseUrlSync(context)
+            if (discovered != baseUrl) return attempt(discovered)
+        }
+        return first
     }
 
     fun getWaitingListsSync(context: Context, status: String? = null): ApiResult<List<WaitingListItem>> {
-        val query = mapOf("status" to status, "per_page" to "50")
-        return when (val res = requestJsonSync(context, "GET", "/api/waiting-lists", query = query, requireAuth = true)) {
+        val query = cleanQuery("status" to status, "per_page" to "50")
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getWaitingLists(auth!!, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<WaitingListItem>()
@@ -805,8 +851,12 @@ object GriyaApi {
     }
 
     fun joinWaitingListSync(context: Context, propertyId: String): ApiResult<WaitingListItem> {
-        val body = JSONObject().put("property_id", propertyId)
-        return when (val res = requestJsonSync(context, "POST", "/api/waiting-lists", jsonBody = body, requireAuth = true)) {
+        val body = JoinWaitingListRequest(propertyId = propertyId)
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.joinWaitingList(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(WaitingListItem.fromJson(data), res.message)
@@ -820,8 +870,12 @@ object GriyaApi {
         waitingListId: String,
         startDateIso: String
     ): ApiResult<RentalItem> {
-        val body = JSONObject().put("start_date", startDateIso)
-        return when (val res = requestJsonSync(context, "POST", "/api/waiting-lists/$waitingListId/confirm", jsonBody = body, requireAuth = true)) {
+        val body = ConfirmWaitingListRequest(startDate = startDateIso)
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.confirmWaitingList(auth!!, waitingListId, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(RentalItem.fromJson(data), res.message)
@@ -831,7 +885,11 @@ object GriyaApi {
     }
 
     fun cancelWaitingListSync(context: Context, waitingListId: String): ApiResult<WaitingListItem> {
-        return when (val res = requestJsonSync(context, "PATCH", "/api/waiting-lists/$waitingListId/cancel", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.cancelWaitingList(auth!!, waitingListId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(WaitingListItem.fromJson(data), res.message)
@@ -846,11 +904,16 @@ object GriyaApi {
         rating: Int,
         comment: String
     ): ApiResult<ReviewItem> {
-        val body = JSONObject()
-            .put("property_id", propertyId)
-            .put("rating", rating)
-            .put("comment", comment.trim())
-        return when (val res = requestJsonSync(context, "POST", "/api/property-reviews", jsonBody = body, requireAuth = true)) {
+        val body = SubmitReviewRequest(
+            propertyId = propertyId,
+            rating = rating,
+            comment = comment.trim()
+        )
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.submitReview(auth!!, body)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(ReviewItem.fromJson(data), res.message)
@@ -860,9 +923,15 @@ object GriyaApi {
     }
 
     fun getNotificationsSync(context: Context, unreadOnly: Boolean = false): ApiResult<List<NotificationItem>> {
-        val query = mutableMapOf<String, String?>("per_page" to "50")
-        if (unreadOnly) query["is_read"] = "false"
-        return when (val res = requestJsonSync(context, "GET", "/api/system-notifications", query = query, requireAuth = true)) {
+        val query = cleanQuery(
+            "per_page" to "50",
+            "is_read" to if (unreadOnly) "false" else null
+        )
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.getNotifications(auth!!, query)
+            }
+        ) {
             is ApiResult.Success -> {
                 val arr = extractListArray(res.data)
                 val list = mutableListOf<NotificationItem>()
@@ -876,7 +945,11 @@ object GriyaApi {
     }
 
     fun markNotificationReadSync(context: Context, notificationId: String): ApiResult<NotificationItem> {
-        return when (val res = requestJsonSync(context, "PATCH", "/api/system-notifications/$notificationId/read", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.markNotificationRead(auth!!, notificationId)
+            }
+        ) {
             is ApiResult.Success -> {
                 val data = res.data.optJSONObject("data") ?: JSONObject()
                 ApiResult.Success(NotificationItem.fromJson(data), res.message)
@@ -886,7 +959,11 @@ object GriyaApi {
     }
 
     fun markAllNotificationsReadSync(context: Context): ApiResult<Boolean> {
-        return when (val res = requestJsonSync(context, "PATCH", "/api/system-notifications/read-all", requireAuth = true)) {
+        return when (
+            val res = executeRetrofitJson(context, requireAuth = true) { service, auth ->
+                service.markAllNotificationsRead(auth!!)
+            }
+        ) {
             is ApiResult.Success -> ApiResult.Success(true, res.message)
             is ApiResult.Error -> res
         }

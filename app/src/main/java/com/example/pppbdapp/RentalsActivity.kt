@@ -4,8 +4,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -13,24 +11,26 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.RentalAdapter
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
-import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
-import com.example.pppbdapp.network.ImageLoader
-import com.example.pppbdapp.network.RentalItem
-import com.google.android.material.card.MaterialCardView
 
 class RentalsActivity : AppCompatActivity() {
 
     private var selectedStatus: String? = null
     private lateinit var scrollStatusChips: View
     private lateinit var containerChips: LinearLayout
+    private lateinit var scrollStates: View
     private lateinit var layoutGuest: View
     private lateinit var layoutLoading: View
     private lateinit var layoutError: View
     private lateinit var tvError: TextView
     private lateinit var layoutEmpty: View
-    private lateinit var containerList: LinearLayout
+    private lateinit var rvRentals: RecyclerView
+    private lateinit var rentalAdapter: RentalAdapter
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,12 +54,20 @@ class RentalsActivity : AppCompatActivity() {
 
         scrollStatusChips = findViewById(R.id.scrollRentalStatusChips)
         containerChips = findViewById(R.id.containerRentalFilterChips)
+        scrollStates = findViewById(R.id.scrollRentalsStates)
         layoutGuest = findViewById(R.id.layoutRentalsGuest)
         layoutLoading = findViewById(R.id.layoutRentalsLoading)
         layoutError = findViewById(R.id.layoutRentalsError)
         tvError = findViewById(R.id.tvRentalsError)
         layoutEmpty = findViewById(R.id.layoutRentalsEmpty)
-        containerList = findViewById(R.id.containerRentalsList)
+        rvRentals = findViewById(R.id.rvRentalsList)
+
+        rentalAdapter = RentalAdapter { rental ->
+            startActivity(RentalDetailActivity.createIntent(this, rental.id))
+        }
+        rvRentals.layoutManager = LinearLayoutManager(this)
+        rvRentals.adapter = rentalAdapter
+        rvRentals.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 12)))
 
         UiKit.setupBottomNav(this, UiKit.NavTab.SEWAAN)
 
@@ -129,7 +137,9 @@ class RentalsActivity : AppCompatActivity() {
     }
 
     private fun loadRentals() {
-        containerList.removeAllViews()
+        rentalAdapter.submitList(emptyList())
+        rvRentals.visibility = View.GONE
+        scrollStates.visibility = View.VISIBLE
         layoutError.visibility = View.GONE
         layoutEmpty.visibility = View.GONE
 
@@ -153,161 +163,23 @@ class RentalsActivity : AppCompatActivity() {
                 when (res) {
                     is ApiResult.Success -> {
                         if (res.data.isEmpty()) {
+                            scrollStates.visibility = View.VISIBLE
                             layoutEmpty.visibility = View.VISIBLE
+                            rvRentals.visibility = View.GONE
                         } else {
-                            renderRentals(res.data)
+                            scrollStates.visibility = View.GONE
+                            rvRentals.visibility = View.VISIBLE
+                            rentalAdapter.submitList(res.data)
                         }
                     }
                     is ApiResult.Error -> {
                         tvError.text = res.message
+                        scrollStates.visibility = View.VISIBLE
                         layoutError.visibility = View.VISIBLE
+                        rvRentals.visibility = View.GONE
                     }
                 }
             }
         )
-    }
-
-    private fun renderRentals(items: List<RentalItem>) {
-        containerList.removeAllViews()
-        for ((idx, rental) in items.withIndex()) {
-            val card = MaterialCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (idx > 0) topMargin = UiKit.dp(this@RentalsActivity, 12)
-                }
-                radius = UiKit.dp(this@RentalsActivity, 16).toFloat()
-                cardElevation = UiKit.dp(this@RentalsActivity, 2).toFloat()
-                setCardBackgroundColor(ContextCompat.getColor(this@RentalsActivity, R.color.white))
-                strokeWidth = UiKit.dp(this@RentalsActivity, 1)
-                strokeColor = ContextCompat.getColor(this@RentalsActivity, R.color.card_stroke)
-                isClickable = true
-                isFocusable = true
-            }
-
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@RentalsActivity, 14)
-                setPadding(p, p, p, p)
-            }
-
-            val topRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            val thumb = FrameLayout(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    UiKit.dp(this@RentalsActivity, 64),
-                    UiKit.dp(this@RentalsActivity, 64)
-                )
-                setBackgroundResource(
-                    if (rental.isRuko) R.drawable.bg_booking_thumb_ruko else R.drawable.bg_booking_thumb_kos
-                )
-            }
-            val iv = ImageView(this).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-            ImageLoader.load(iv, rental.propertyImageUrl)
-            thumb.addView(iv)
-            topRow.addView(thumb)
-
-            val metaCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = UiKit.dp(this@RentalsActivity, 12)
-                }
-            }
-
-            val (pillBg, pillTextCol) = statusColors(rental.status)
-            metaCol.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    UiKit.dp(this@RentalsActivity, 22)
-                )
-                setBackgroundResource(pillBg)
-                gravity = Gravity.CENTER
-                setPadding(UiKit.dp(this@RentalsActivity, 8), 0, UiKit.dp(this@RentalsActivity, 8), 0)
-                text = FormatUtils.rentalStatusLabel(rental.status)
-                textSize = 10.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@RentalsActivity, pillTextCol))
-            })
-
-            metaCol.addView(TextView(this).apply {
-                text = rental.propertyName
-                textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@RentalsActivity, R.color.heading_text))
-                setPadding(0, UiKit.dp(this@RentalsActivity, 4), 0, 0)
-            })
-
-            metaCol.addView(TextView(this).apply {
-                text = "${FormatUtils.formatDate(rental.startDate)} s/d ${FormatUtils.formatDate(rental.endDate)} (${rental.durationLabel})"
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(this@RentalsActivity, R.color.body_text))
-                setPadding(0, UiKit.dp(this@RentalsActivity, 2), 0, 0)
-            })
-
-            topRow.addView(metaCol)
-            box.addView(topRow)
-
-            val unpaidBill = rental.bills.firstOrNull { it.isPayable }
-            if (unpaidBill != null && rental.status.lowercase() !in listOf("batal", "dihentikan")) {
-                box.addView(TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = UiKit.dp(this@RentalsActivity, 10) }
-                    setBackgroundResource(R.drawable.bg_payment_timer_box)
-                    val pad = UiKit.dp(this@RentalsActivity, 10)
-                    setPadding(pad, pad, pad, pad)
-                    text = "Tagihan belum lunas: ${FormatUtils.rupiah(unpaidBill.amount)} (Jatuh tempo ${FormatUtils.formatDate(unpaidBill.dueDate)})"
-                    textSize = 11.5f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(this@RentalsActivity, R.color.warning_text))
-                })
-            }
-
-            val btnRow = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    UiKit.dp(this@RentalsActivity, 44)
-                ).apply { topMargin = UiKit.dp(this@RentalsActivity, 12) }
-                setBackgroundResource(R.drawable.bg_btn_lihat_detail_kos)
-                gravity = Gravity.CENTER
-                text = when {
-                    rental.status.equals("pembayaran", ignoreCase = true) -> "Bayar / Lihat Detail Sewaan"
-                    rental.status.equals("selesai", ignoreCase = true) && !rental.hasReviewed -> "Lihat Detail & Beri Review"
-                    else -> "Lihat Detail Sewaan"
-                }
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@RentalsActivity, R.color.brand_800))
-            }
-            box.addView(btnRow)
-            card.addView(box)
-
-            val openDetail = View.OnClickListener {
-                startActivity(RentalDetailActivity.createIntent(this, rental.id))
-            }
-            card.setOnClickListener(openDetail)
-            btnRow.setOnClickListener(openDetail)
-            containerList.addView(card)
-        }
-    }
-
-    private fun statusColors(status: String): Pair<Int, Int> {
-        return when (status.lowercase()) {
-            "aktif", "menunggu", "selesai" -> R.drawable.bg_status_available_pill to R.color.brand_800
-            "pembayaran" -> R.drawable.bg_status_booking_pill to R.color.warning_text
-            else -> R.drawable.bg_status_unavailable_pill to R.color.danger_800
-        }
     }
 }

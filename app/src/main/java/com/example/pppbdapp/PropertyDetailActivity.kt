@@ -13,13 +13,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.pppbdapp.adapter.ReviewAdapter
+import com.example.pppbdapp.adapter.VerticalSpaceItemDecoration
 import com.example.pppbdapp.network.ApiResult
 import com.example.pppbdapp.network.FormatUtils
 import com.example.pppbdapp.network.GriyaApi
 import com.example.pppbdapp.network.ImageLoader
 import com.example.pppbdapp.network.PropertyItem
-import com.example.pppbdapp.network.ReviewItem
-import com.google.android.material.card.MaterialCardView
 
 class PropertyDetailActivity : AppCompatActivity() {
 
@@ -61,7 +63,9 @@ class PropertyDetailActivity : AppCompatActivity() {
     private lateinit var tvAvailDesc: TextView
     private lateinit var containerFacilities: LinearLayout
     private lateinit var tvDescription: TextView
-    private lateinit var containerReviewsPreview: LinearLayout
+    private lateinit var tvReviewsEmpty: TextView
+    private lateinit var rvReviewsPreview: RecyclerView
+    private lateinit var reviewPreviewAdapter: ReviewAdapter
     private lateinit var tvBottomPrice: TextView
     private lateinit var btnPrimaryAction: TextView
 
@@ -116,9 +120,16 @@ class PropertyDetailActivity : AppCompatActivity() {
         tvAvailDesc = findViewById(R.id.tvAvailNoticeDesc)
         containerFacilities = findViewById(R.id.containerDetailFacilities)
         tvDescription = findViewById(R.id.tvDetailDescription)
-        containerReviewsPreview = findViewById(R.id.containerDetailReviewsPreview)
+        tvReviewsEmpty = findViewById(R.id.tvDetailReviewsEmpty)
+        rvReviewsPreview = findViewById(R.id.rvDetailReviewsPreview)
         tvBottomPrice = findViewById(R.id.tvDetailBottomPrice)
         btnPrimaryAction = findViewById(R.id.btnDetailPrimaryAction)
+
+        reviewPreviewAdapter = ReviewAdapter(compact = true)
+        rvReviewsPreview.layoutManager = LinearLayoutManager(this)
+        rvReviewsPreview.adapter = reviewPreviewAdapter
+        rvReviewsPreview.isNestedScrollingEnabled = false
+        rvReviewsPreview.addItemDecoration(VerticalSpaceItemDecoration(UiKit.dp(this, 10)))
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<View>(R.id.btnBackToCatalog).setOnClickListener { finish() }
@@ -322,64 +333,16 @@ class PropertyDetailActivity : AppCompatActivity() {
             context = this,
             block = { ctx -> GriyaApi.getPropertyReviewsSync(ctx, propId, perPage = 3) },
             onComplete = { res ->
-                containerReviewsPreview.removeAllViews()
                 if (res is ApiResult.Success && res.data.isNotEmpty()) {
-                    for ((idx, rev) in res.data.take(3).withIndex()) {
-                        containerReviewsPreview.addView(buildReviewCard(rev, idx > 0))
-                    }
+                    tvReviewsEmpty.visibility = View.GONE
+                    rvReviewsPreview.visibility = View.VISIBLE
+                    reviewPreviewAdapter.submitList(res.data.take(3))
                 } else {
-                    containerReviewsPreview.addView(TextView(this).apply {
-                        text = "Belum ada ulasan dari penyewa sebelumnya untuk properti ini."
-                        textSize = 12.5f
-                        setTextColor(ContextCompat.getColor(this@PropertyDetailActivity, R.color.body_text))
-                        setPadding(0, UiKit.dp(this@PropertyDetailActivity, 4), 0, UiKit.dp(this@PropertyDetailActivity, 4))
-                    })
+                    reviewPreviewAdapter.submitList(emptyList())
+                    rvReviewsPreview.visibility = View.GONE
+                    tvReviewsEmpty.visibility = View.VISIBLE
                 }
             }
         )
-    }
-
-    private fun buildReviewCard(rev: ReviewItem, addTopMargin: Boolean): MaterialCardView {
-        return MaterialCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                if (addTopMargin) topMargin = UiKit.dp(this@PropertyDetailActivity, 10)
-            }
-            radius = UiKit.dp(this@PropertyDetailActivity, 12).toFloat()
-            cardElevation = UiKit.dp(this@PropertyDetailActivity, 1).toFloat()
-            setCardBackgroundColor(ContextCompat.getColor(this@PropertyDetailActivity, R.color.white))
-            strokeWidth = UiKit.dp(this@PropertyDetailActivity, 1)
-            strokeColor = ContextCompat.getColor(this@PropertyDetailActivity, R.color.card_stroke)
-
-            val box = LinearLayout(this@PropertyDetailActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                val p = UiKit.dp(this@PropertyDetailActivity, 12)
-                setPadding(p, p, p, p)
-            }
-
-            box.addView(TextView(this@PropertyDetailActivity).apply {
-                text = "${rev.userName}  •  ${FormatUtils.starsText(rev.rating)}"
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(this@PropertyDetailActivity, R.color.heading_text))
-            })
-
-            box.addView(TextView(this@PropertyDetailActivity).apply {
-                text = rev.comment
-                textSize = 12.5f
-                setTextColor(ContextCompat.getColor(this@PropertyDetailActivity, R.color.button_text))
-                setPadding(0, UiKit.dp(this@PropertyDetailActivity, 4), 0, UiKit.dp(this@PropertyDetailActivity, 4))
-            })
-
-            box.addView(TextView(this@PropertyDetailActivity).apply {
-                text = FormatUtils.formatDate(rev.createdAt)
-                textSize = 11f
-                setTextColor(ContextCompat.getColor(this@PropertyDetailActivity, R.color.body_text))
-            })
-
-            addView(box)
-        }
     }
 }
